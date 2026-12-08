@@ -1,0 +1,76 @@
+pub mod database;
+pub mod solutions;
+
+use std::sync::Mutex;
+
+use database::{Database, DatabaseError, DatabaseStatus};
+use solutions::{SolutionQuery, SolutionSummary};
+use tauri::{Manager, State};
+
+/// The open database, or why it could not be opened. A failure is shown in the UI
+/// instead of preventing the window from appearing.
+struct AppDatabase(Result<Mutex<Database>, String>);
+
+impl AppDatabase {
+    fn run<T>(
+        &self,
+        operation: impl FnOnce(&Database) -> Result<T, DatabaseError>,
+    ) -> Result<T, String> {
+        let db = self.0.as_ref().map_err(Clone::clone)?;
+        let db = db.lock().map_err(|_| "database lock poisoned".to_owned())?;
+        operation(&db).map_err(|e| e.to_string())
+    }
+}
+
+#[tauri::command]
+fn database_status(db: State<'_, AppDatabase>) -> Result<DatabaseStatus, String> {
+    db.run(Database::status)
+}
+
+#[tauri::command]
+fn list_solutions(
+    db: State<'_, AppDatabase>,
+    query: SolutionQuery,
+) -> Result<Vec<SolutionSummary>, String> {
+    db.run(|db| db.list_solutions(&query))
+}
+
+#[tauri::command]
+fn set_solution_favorite(
+    db: State<'_, AppDatabase>,
+    id: String,
+    favorite: bool,
+) -> Result<(), String> {
+    db.run(|db| db.set_favorite(&id, favorite))
+}
+
+#[tauri::command]
+fn load_sample_solutions(db: State<'_, AppDatabase>) -> Result<usize, String> {
+    db.run(Database::load_sample_solutions)
+}
+
+#[tauri::command]
+fn remove_sample_solutions(db: State<'_, AppDatabase>) -> Result<usize, String> {
+    db.run(Database::remove_sample_solutions)
+}
+
+pub fn run() {
+    tauri::Builder::default()
+        .setup(|app| {
+            let path = app.path().app_data_dir()?.join("gtoadvisor.db");
+            let database = Database::open(&path)
+                .map(Mutex::new)
+                .map_err(|e| e.to_string());
+            app.manage(AppDatabase(database));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            database_status,
+            list_solutions,
+            set_solution_favorite,
+            load_sample_solutions,
+            remove_sample_solutions
+        ])
+        .run(tauri::generate_context!())
+        .expect("failed to start GTOAdvisor");
+}

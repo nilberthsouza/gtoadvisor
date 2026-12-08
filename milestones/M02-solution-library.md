@@ -1,0 +1,11 @@
+# M02 — Solution library
+- **Objective:** browse and filter local solutions.
+- **Scope:** filter sidebar (game, table size, stack, rake, open and bet sizes, cold call, cash drop, status, origin), list, search, sort, favorites, metadata, sample data.
+- **Dependencies:** M01. Reference screenshots from the owner.
+- **Technical design:** queries in Rust over `solutions` (indexed columns added by migration); sample data clearly labelled.
+- **Business rules:** BR-1 to BR-3.
+- **Acceptance criteria:** filtering and sorting correct; selection works; origin always visible.
+- **Tests:** query tests (Rust), UI acceptance and keyboard tests.
+- **Tasks:** migration; queries; list; filters; favorites.
+- **Completion:** A3, A4 green.
+- **Documentation:** DATA_MODEL.md, ACCEPTANCE_TESTS.md.

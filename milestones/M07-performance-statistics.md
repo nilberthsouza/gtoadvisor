@@ -1,0 +1,11 @@
+# M07 — Performance statistics
+- **Objective:** measure performance from recorded decisions.
+- **Scope:** accuracy overall/street/position/hand class/action, frequency deviation, EV loss when available, weaknesses, volume, evolution, session comparison.
+- **Dependencies:** M06. Re-read R9.
+- **Technical design:** SQL aggregations; no stored derived totals.
+- **Business rules:** BR-5, BR-6, BR-7.
+- **Acceptance criteria:** reproducible from decisions; missing EV never fabricated.
+- **Tests:** AT-R9-1, AT-R9-2, fixture-based aggregates.
+- **Tasks:** queries; dashboard; filters.
+- **Completion:** A19 green.
+- **Documentation:** BUSINESS_RULES.md (metric definitions).

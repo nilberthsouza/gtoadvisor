@@ -1,0 +1,21 @@
+# GTOAdvisor
+
+Local-first desktop poker study platform (Tauri, React, TypeScript, SQLite). The solver lives in
+the separate `gtoadvisor-engine` repository.
+
+**State:** in development. Working: solution library and a 13x13 range viewer with text
+export/import and comparison. Training, statistics and the solver are not built yet. The bundled
+ranges are illustrative samples, not solver output.
+
+## Requirements
+Node 24, Rust (version in `rust-toolchain.toml`), MSVC build tools and WebView2 on Windows.
+
+## Build parallelism
+`.cargo/config.toml` limits Cargo to 1 job to fit low-memory machines. If a build fails with
+"memory allocation failed", "invalid metadata" or "metadata stub" errors, close other programs, run `cargo clean` in `src-tauri` and retry.
+
+## Commands
+    npm ci
+    npm run tauri dev      # run the desktop app
+    npm run check          # lint, typecheck, tests, web build, Rust tests
+    npm run tauri build    # installer

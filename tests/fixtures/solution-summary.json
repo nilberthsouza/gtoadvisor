@@ -1,0 +1,21 @@
+{
+  "id": "s1",
+  "name": "Button vs big blind",
+  "origin": "user_created",
+  "classification": "custom_strategy",
+  "status": "completed",
+  "convergence": "unknown",
+  "gameType": "cash",
+  "tableSize": 6,
+  "stackBb": 100.0,
+  "rakePercent": 5.0,
+  "rakeCapBb": 3.0,
+  "openSizeBb": 2.5,
+  "preflopSizes": [7.5, 22.0],
+  "postflopSizes": [33.0, 75.0],
+  "coldCall": true,
+  "cashDrop": null,
+  "isSample": false,
+  "isFavorite": true,
+  "createdAt": "2026-12-08T10:00:00.000Z"
+}

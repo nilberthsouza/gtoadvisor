@@ -1,0 +1,16 @@
+{
+  "search": "button",
+  "gameTypes": ["cash"],
+  "tableSizes": [6],
+  "stackBb": [100],
+  "rakePercent": [5],
+  "openSizeBb": [2.5],
+  "preflopSizes": [7.5],
+  "postflopSizes": [75],
+  "statuses": ["completed"],
+  "origins": ["user_created"],
+  "coldCall": true,
+  "cashDrop": null,
+  "favoritesOnly": true,
+  "sort": { "field": "stackBb", "descending": true }
+}

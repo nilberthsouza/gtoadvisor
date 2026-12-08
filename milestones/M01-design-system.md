@@ -1,0 +1,11 @@
+# M01 — Design system
+- **Objective:** reusable, accessible UI primitives and the app shell.
+- **Scope:** tokens, dark theme, typography, button, input, dropdown, tabs, dialog, tooltip, table, layout, main navigation, shortcut manager and shortcut reference screen.
+- **Dependencies:** M00.
+- **Technical design:** CSS variables; components in src/components; shortcuts in src/shortcuts with a context stack.
+- **Business rules:** color never alone; shortcuts never override text editing.
+- **Acceptance criteria:** components reused by the shell; full keyboard operation; axe passes.
+- **Tests:** per-component keyboard and role tests; shortcut manager unit tests.
+- **Tasks:** tokens; primitives (one slice at a time); navigation; shortcuts.
+- **Completion:** definition of done met for every primitive.
+- **Documentation:** UI_SPECS.md, ACCESSIBILITY.md.

@@ -1,0 +1,52 @@
+# Data model
+
+Source of truth: `src-tauri/migrations/`. Timestamps are UTC ISO-8601 text. Foreign keys are
+enabled on every connection; writes that span rows use a transaction.
+
+## Schema version 1
+| Table | Purpose |
+|---|---|
+| settings | key / JSON value |
+| solutions | origin, classification, status, convergence, metadata JSON |
+| favorites | favorite solutions |
+| ranges | a strategy for one spot, optionally belonging to a solution |
+| range_hands | one row per hand or combo present in a range |
+| range_actions | frequency per hand and action, with optional EV |
+| drills, tags, drill_tags | drill management |
+| training_sessions | immutable configuration snapshot; survives drill deletion |
+| training_decisions | one row per decision, with the reference strategy used |
+| simulation_jobs, simulation_results | engine jobs and where their results are stored |
+
+## Schema version 2
+Adds to `solutions`: game_type, table_size, stack_bb, rake_percent, rake_cap_bb, open_size_bb,
+preflop_sizes_json (big blinds), postflop_sizes_json (percent of pot), cold_call, cash_drop and
+is_sample. NULL means "not specified".
+
+## Library queries
+Rust commands `list_solutions`, `set_solution_favorite`, `load_sample_solutions` and
+`remove_sample_solutions`; SQL in `src-tauri/queries/` and `src-tauri/samples/`. The shape shared
+with the interface is fixed by `tests/fixtures/solution-*.json`, checked on both sides.
+
+## Invariants enforced by the database
+- `origin` and `classification` must be a legal pair:
+  ai_generated/heuristic, user_created/custom_strategy, imported/imported_reference,
+  benchmark/benchmark_reference, local_simulation/solver_output or statistical_estimate.
+- `status` (execution) and `convergence` are independent columns; `converged` is accepted only for
+  a completed solver output whose metadata has non-empty `convergence_metrics`.
+- AI-generated solutions need `generation.generated_at` and `generation.configuration` in their
+  metadata. `ranges` do not have this check yet (M03).
+- Frequencies are within [0, 1]. A missing row means "no data"; 0 means "never".
+- `training_sessions.configuration_snapshot` cannot be updated.
+- A database with a newer schema version than the app is refused, not modified.
+
+## Enforced by application code (later milestones)
+- Frequencies of one hand sum to 1 within a tolerance (M03).
+
+## Deferred
+`PokerGames`, `GameTrees`, `Boards` get tables when the engine integration defines them (M08).
+`FeatureFlags` is added with the first flag. `SolutionMetadata` is a JSON column of `solutions`.
+Large strategy arrays are stored as files referenced by `simulation_results`, not in rows.
+
+## Backup and restore
+Planned with M05: SQLite online backup to a user-chosen file; restore validates
+`integrity_check` and the schema version first.

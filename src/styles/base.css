@@ -1,0 +1,559 @@
+@import "./tokens.css";
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+}
+
+h1 {
+  font-size: var(--font-size-title);
+}
+
+h2 {
+  font-size: var(--font-size-title);
+  margin-top: 0;
+}
+
+h3 {
+  font-size: var(--font-size-heading);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.muted,
+dt {
+  color: var(--color-text-muted);
+}
+
+dd {
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+/* Layout */
+.shell {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.sidebar {
+  background: var(--color-bg-secondary);
+  border-right: 1px solid var(--color-border);
+  padding: var(--space-3) var(--space-2);
+}
+
+.sidebar h1 {
+  margin: 0 var(--space-2) var(--space-3);
+}
+
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.content {
+  padding: var(--space-4);
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: var(--space-2);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+.panel {
+  max-width: 48rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: 0 var(--space-3) var(--space-2);
+}
+
+.alert {
+  color: var(--color-danger);
+}
+
+/* Button */
+.button {
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  border-color: var(--color-text);
+}
+
+.button:disabled {
+  color: var(--color-text-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.button-primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+}
+
+.button-nav {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+
+/* The current page is marked by weight and a bar, not by color alone. */
+.button-nav[aria-current="page"] {
+  background: var(--color-surface);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+  font-weight: 600;
+}
+
+/* Text field */
+.field {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 24rem;
+}
+
+.field input,
+.field select,
+.field textarea {
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+}
+
+.field textarea {
+  padding: var(--space-2);
+  font-family: monospace;
+  resize: vertical;
+}
+
+.field [aria-invalid="true"] {
+  border: 2px solid var(--color-danger);
+}
+
+.field-hint {
+  color: var(--color-text-muted);
+}
+
+.field-error {
+  color: var(--color-danger);
+}
+
+/* Tabs: the selected tab is marked by weight and a bar, not by color alone. */
+.tab-list {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.tab {
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  font: inherit;
+  color: var(--color-text-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  color: var(--color-text);
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+
+.tab-panel {
+  padding: var(--space-3) 0;
+}
+
+/* Dialog */
+.dialog {
+  width: min(32rem, 100vw - 2 * var(--space-4));
+  max-height: calc(100vh - 2 * var(--space-4));
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.dialog .field {
+  max-width: none;
+}
+
+.dialog h2 {
+  font-size: var(--font-size-heading);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* Layout */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.stack-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Tooltip: padding, not margin, so the pointer can travel onto it. */
+.tooltip {
+  position: relative;
+  display: inline-block;
+}
+
+.tooltip-text {
+  position: absolute;
+  z-index: 1;
+  top: 100%;
+  right: 0;
+  width: max-content;
+  max-width: 18rem;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+}
+
+/* Table */
+.table {
+  width: 100%;
+  max-width: 48rem;
+  border-collapse: collapse;
+}
+
+.table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: var(--space-2);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.table thead th {
+  color: var(--color-text-muted);
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table .numeric {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Shell */
+.shell-focus {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* The "pressed" toggle is marked by weight and a bar, not by color alone. */
+.button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+  font-weight: 600;
+}
+
+.content-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.content-header h2 {
+  margin: 0;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.key {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  font-family: inherit;
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+}
+
+/* Solution library: filter sidebar and results; stacked on narrow windows. */
+.library {
+  display: grid;
+  grid-template-columns: 18rem minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 75rem) {
+  .library {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Filters side by side, so the results stay near the top. */
+  .library .filters > .stack {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    align-items: start;
+    gap: var(--space-2) var(--space-3);
+  }
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table tr.selected {
+  background: var(--color-surface);
+  box-shadow: inset 3px 0 0 var(--color-accent);
+}
+
+.link-button {
+  display: block;
+  padding: 0;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.link-button[aria-current="true"] {
+  font-weight: 600;
+}
+
+.provenance {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.star {
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  font-size: 1.1rem;
+  color: var(--color-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.star[aria-pressed="true"] {
+  color: var(--color-accent);
+}
+
+.notice {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  column-gap: var(--space-3);
+}
+
+/* Segmented choice: the chosen option is marked by weight and a bar, not by color alone. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  margin-bottom: var(--space-1);
+  padding: 0;
+  color: var(--color-text-muted);
+}
+
+.choice {
+  position: relative;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.choice span {
+  display: block;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+
+.choice input:checked + span {
+  background: var(--color-surface);
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+  font-weight: 600;
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.library .table td {
+  white-space: nowrap;
+}
+
+/* Range viewer */
+.viewer {
+  display: grid;
+  grid-template-columns: minmax(0, 46rem) minmax(18rem, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+@media (max-width: 75rem) {
+  .viewer {
+    grid-template-columns: minmax(0, 46rem);
+  }
+}
+
+.action-allin { background: var(--color-allin); }
+.action-raise,
+.action-bet { background: var(--color-raise); }
+.action-call { background: var(--color-call); }
+.action-check { background: var(--color-check); }
+.action-fold { background: var(--color-fold); }
+
+.matrix {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 1px;
+}
+
+.matrix-cell {
+  position: relative;
+  /* The whole matrix fits a 768 px high window. */
+  height: clamp(2.1rem, calc((100vh - 13rem) / 13), 3.2rem);
+  padding: 2px 3px;
+  vertical-align: top;
+  line-height: 1.15;
+  color: var(--color-on-action);
+  cursor: pointer;
+}
+
+.matrix-fill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.matrix-hand,
+.matrix-main {
+  position: relative;
+  display: block;
+}
+
+.matrix-hand {
+  font-weight: 600;
+}
+
+.matrix-main {
+  font-size: 0.75rem;
+}
+
+/* No data: hatched and labelled with a dash, unlike a zero frequency. */
+.matrix-cell.no-data {
+  color: var(--color-text);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--color-bg-secondary),
+    var(--color-bg-secondary) 4px,
+    var(--color-surface) 4px,
+    var(--color-surface) 8px
+  );
+}
+
+.matrix-cell:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 0;
+}
+
+.matrix-cell[aria-selected="true"] {
+  box-shadow: 0 0 0 3px var(--color-text);
+  z-index: 1;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: var(--space-2);
+  border-radius: 2px;
+}
+
+.distribution {
+  display: flex;
+  height: 0.6rem;
+  margin-top: var(--space-3);
+}

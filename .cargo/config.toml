@@ -1,0 +1,4 @@
+# Unlimited parallel rustc jobs exhausted memory on a 6 GB machine and produced random
+# "invalid metadata" build errors. Raise with CARGO_BUILD_JOBS on bigger machines.
+[build]
+jobs = 1

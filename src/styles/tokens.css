@@ -1,0 +1,37 @@
+:root {
+  color-scheme: dark;
+
+  --color-bg: #111315;
+  --color-bg-secondary: #1b1e21;
+  --color-surface: #262a2e;
+  --color-border: #383d42; /* decorative separators only */
+  --color-border-control: #7a828a;
+  --color-text: #f2f4f5;
+  --color-text-muted: #a5adb5;
+  --color-accent: #e0b252;
+  --color-on-accent: #111315;
+  --color-focus: #ffd479;
+  --color-danger: #ff9b93;
+
+  /* Strategy actions. Always paired with a label or symbol. */
+  --color-fold: #6ea8fe;
+  --color-call: #5fc48a;
+  --color-raise: #f2807a;
+  --color-check: #a5adb5;
+  --color-allin: #d59cf0;
+  --color-disabled: #4a5056;
+  --color-on-action: #111315;
+
+  --font-family: "Segoe UI", system-ui, sans-serif;
+  --font-size-base: 14px;
+  --font-size-title: 1.25rem;
+  --font-size-heading: 1.05rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+
+  --radius: 6px;
+  --control-height: 2rem;
+}

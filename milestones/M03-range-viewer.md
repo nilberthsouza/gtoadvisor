@@ -1,0 +1,11 @@
+# M03 — Range viewer
+- **Objective:** accurate, accessible 13x13 strategy matrix.
+- **Scope:** matrix, actions and frequencies, combo counts and detail, selection, aggregation, position/stack selection, comparison, import/export, `StrategyProvider` with manual, AI, solver and imported implementations.
+- **Dependencies:** M01, M02. Re-read R2.
+- **Technical design:** pure range model in src/core; providers in src/services.
+- **Business rules:** normalised frequencies; BR-1, BR-4, BR-9.
+- **Acceptance criteria:** 169 classes (13 pairs, 78 suited, 78 offsuit; 1326 combos); invalid data rejected; keyboard grid.
+- **Tests:** combinatorics, validation, round-trip, grid navigation.
+- **Tasks:** model; validation; matrix; detail panel; import/export.
+- **Completion:** A5-A7 green.
+- **Documentation:** BUSINESS_RULES.md, UI_SPECS.md.

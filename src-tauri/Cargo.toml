@@ -1,0 +1,24 @@
+[package]
+name = "gtoadvisor"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "gtoadvisor_lib"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+rusqlite = { version = "0.43", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+# Smaller build artifacts and lower compiler memory use; keeps file and line in backtraces.
+debug = "line-tables-only"

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+src-tauri/target/
+src-tauri/gen/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+.env*
+!.env.example

@@ -1,0 +1,11 @@
+# M04 — Range builder
+- **Objective:** construct, save and evaluate ranges.
+- **Scope:** painting (hand, combo, category, selection, frequency), sizes, locks, suit filter, undo/redo, clear, normalise, save/load, copy/export, opponent view, comparison, statistics.
+- **Dependencies:** M03. Re-read R2.
+- **Technical design:** immutable edit history over the M03 model.
+- **Business rules:** locked combos never change; a score against heuristic data is a "similarity" metric.
+- **Acceptance criteria:** create and save; locks hold; undo/redo exact; evaluation names the reference type.
+- **Tests:** AT-R2-1 to AT-R2-4 plus keyboard painting.
+- **Tasks:** history; painting; locks; persistence; evaluation.
+- **Completion:** A8-A11 green.
+- **Documentation:** BUSINESS_RULES.md (score definition).

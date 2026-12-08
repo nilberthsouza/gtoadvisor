@@ -1,0 +1,11 @@
+# M05 — Drills management
+- **Objective:** manage saved training configurations.
+- **Scope:** CRUD, rename/description, duplicate, reorder, tags and colors, ALL/ANY filter, sort, search, import/export, configuration editor, database backup/restore.
+- **Dependencies:** M01. Re-read R1.
+- **Technical design:** versioned configuration JSON; transactional writes.
+- **Business rules:** BR-8, BR-10.
+- **Acceptance criteria:** all operations work; persist after restart; history keeps snapshots.
+- **Tests:** AT-R1-1 to AT-R1-5.
+- **Tasks:** configuration schema; persistence; list; tags; editor; import/export.
+- **Completion:** A12-A16 green.
+- **Documentation:** DATA_MODEL.md.

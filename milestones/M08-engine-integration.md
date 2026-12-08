@@ -1,0 +1,11 @@
+# M08 — Engine integration
+- **Objective:** run engine jobs from the app.
+- **Scope:** engine client, contract validation, process management, progress, cancel, resume, errors, result persistence, job history.
+- **Dependencies:** M03; engine M00-M05 and contract 1.0. Re-read R4-R6.
+- **Technical design:** ENGINE_INTEGRATION.md; jobs run detached and are re-attached by id.
+- **Business rules:** BR-2, BR-3.
+- **Acceptance criteria:** requests work; responses validated; interruption corrupts nothing; provenance kept.
+- **Tests:** I1-I10 with a mock engine, then the real CLI.
+- **Tasks:** schemas; mock; client; job UI.
+- **Completion:** I1-I10 green.
+- **Documentation:** ENGINE_INTEGRATION.md.

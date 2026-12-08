@@ -1,0 +1,11 @@
+# M00 — Project foundation
+- **Objective:** a local desktop app that opens a versioned SQLite database, with tests and CI.
+- **Scope:** Tauri + React + TypeScript, migration 0001, test and lint setup, docs. No product features.
+- **Dependencies:** Node 24, Rust stable (MSVC), WebView2.
+- **Technical design:** ARCHITECTURE.md D1-D6; command `database_status` -> status panel.
+- **Business rules:** DATA_MODEL.md invariants.
+- **Acceptance criteria:** app launches; database opens and persists; tests run; build reproducible from lockfiles.
+- **Tests:** src-tauri/tests/database.rs, tests/unit, tests/acceptance, tests/accessibility.
+- **Tasks:** docs; failing tests; migration and persistence; command and screen; CI; verify.
+- **Completion:** all local checks green and app launched once.
+- **Documentation:** FEATURES.md, CLAUDE.md.

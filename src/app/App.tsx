@@ -1,0 +1,143 @@
+import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { Button } from "../components/Button";
+import { Stack } from "../components/Stack";
+import { Tooltip } from "../components/Tooltip";
+import type { DatabaseStatus } from "../database/client";
+import { solutionClient, type SolutionClient } from "../database/solutions";
+import { RangeViewer } from "../features/range-viewer/RangeViewer";
+import { SettingsView } from "../features/settings/SettingsView";
+import { SolutionLibrary } from "../features/solution-library/SolutionLibrary";
+import { sampleProvider } from "../services/sample-strategies";
+import type { LoadedStrategy, StrategyProvider } from "../services/strategy-provider";
+import { useSingleKeyPreference } from "../shortcuts/preference";
+import { ShortcutProvider, useShortcuts } from "../shortcuts/react";
+import { SECTIONS, type Section } from "./sections";
+import { StoragePanel } from "./StoragePanel";
+import { useStorageStatus } from "./useStorageStatus";
+
+interface Props {
+  loadStatus: () => Promise<DatabaseStatus>;
+  solutions?: SolutionClient;
+  strategies?: StrategyProvider;
+}
+
+export function App({
+  loadStatus,
+  solutions = solutionClient,
+  strategies = sampleProvider,
+}: Props) {
+  const [singleKeys, setSingleKeys] = useSingleKeyPreference();
+  return (
+    <ShortcutProvider singleKeys={singleKeys}>
+      <Shell
+        loadStatus={loadStatus}
+        solutions={solutions}
+        strategies={strategies}
+        singleKeys={singleKeys}
+        onSingleKeysChange={setSingleKeys}
+      />
+    </ShortcutProvider>
+  );
+}
+
+interface ShellProps extends Props {
+  solutions: SolutionClient;
+  strategies: StrategyProvider;
+  singleKeys: boolean;
+  onSingleKeysChange: (enabled: boolean) => void;
+}
+
+function Shell({
+  loadStatus,
+  solutions,
+  strategies,
+  singleKeys,
+  onSingleKeysChange,
+}: ShellProps) {
+  const storage = useStorageStatus(loadStatus);
+  const [section, setSection] = useState<Section>("Study");
+  const [focusMode, setFocusMode] = useState(false);
+  const [imported, setImported] = useState<LoadedStrategy[]>([]);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const sidebar = useRef<HTMLElement>(null);
+
+  const open = (next: Section) => {
+    flushSync(() => setSection(next));
+    heading.current?.focus();
+  };
+
+  const toggleFocusMode = () => {
+    const focusWasInSidebar = sidebar.current?.contains(document.activeElement);
+    flushSync(() => setFocusMode((on) => !on));
+    if (focusWasInSidebar) heading.current?.focus();
+  };
+
+  useShortcuts({ focusMode: toggleFocusMode });
+
+  return (
+    <div className={focusMode ? "shell shell-focus" : "shell"}>
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
+      <header ref={sidebar} className="sidebar" hidden={focusMode}>
+        <h1>GTOAdvisor</h1>
+        <nav aria-label="Main">
+          <ul>
+            {SECTIONS.map((name) => (
+              <li key={name}>
+                <Button
+                  variant="nav"
+                  aria-current={name === section ? "page" : undefined}
+                  onClick={() => open(name)}
+                >
+                  {name}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+      <main id="content" className="content" tabIndex={-1}>
+        <div className="content-header">
+          <h2 ref={heading} tabIndex={-1}>
+            {section}
+          </h2>
+          <Tooltip text={singleKeys ? "Hide the navigation (F)" : "Hide the navigation"}>
+            <Button
+              aria-pressed={focusMode}
+              aria-keyshortcuts={singleKeys ? "F" : undefined}
+              onClick={toggleFocusMode}
+            >
+              Focus mode
+            </Button>
+          </Tooltip>
+        </div>
+        <Stack>
+          {storage.kind === "error" && (
+            <p role="alert" className="alert">
+              {storage.message}
+            </p>
+          )}
+          {section === "Study" ? (
+            <RangeViewer
+              provider={strategies}
+              imported={imported}
+              onImport={(strategy) => setImported((all) => [...all, strategy])}
+            />
+          ) : section === "Solutions" ? (
+            <SolutionLibrary client={solutions} />
+          ) : section === "Settings" ? (
+            <SettingsView
+              storage={<StoragePanel state={storage} />}
+              singleKeys={singleKeys}
+              onSingleKeysChange={onSingleKeysChange}
+            />
+          ) : (
+            <p className="muted">Not available yet.</p>
+          )}
+        </Stack>
+      </main>
+    </div>
+  );
+}

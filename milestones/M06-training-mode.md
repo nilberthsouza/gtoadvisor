@@ -1,0 +1,11 @@
+# M06 — Training mode
+- **Objective:** play drills and record every decision.
+- **Scope:** Full Hand / Street / Spot; Standard / Grouped / Simple; Actions / Frequency; RNG; hand and board selection; pause, resume, history, replay; panels; feedback.
+- **Dependencies:** M03, M05. Re-read R3, R7.
+- **Technical design:** seeded dealing; session state machine; reference from `StrategyProvider`.
+- **Business rules:** BR-1, BR-6, BR-8; move categories defined here.
+- **Acceptance criteria:** a session completes; decisions recorded with the reference used; resume works.
+- **Tests:** AT-R3-1 to AT-R3-4, AT-R7-1.
+- **Tasks:** dealing; grading; session persistence; table UI.
+- **Completion:** A17, A18 green.
+- **Documentation:** BUSINESS_RULES.md.

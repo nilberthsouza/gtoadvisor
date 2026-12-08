@@ -1,0 +1,11 @@
+# M09 — Advanced analysis
+- **Objective:** analyse and compare real solver output.
+- **Scope:** comparison, custom solution management, advanced filters, breakdowns, EV analysis, hook for future AI analysis.
+- **Dependencies:** M08, engine M07.
+- **Technical design:** to be written when M08 is complete.
+- **Business rules:** BR-2, BR-3, BR-6.
+- **Acceptance criteria:** works with real output; incomplete solutions clearly identified.
+- **Tests:** to be derived before implementation.
+- **Tasks:** to be broken down.
+- **Completion:** definition of done.
+- **Documentation:** all affected docs.
