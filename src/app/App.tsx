@@ -4,12 +4,13 @@ import { Button } from "../components/Button";
 import { Stack } from "../components/Stack";
 import { Tooltip } from "../components/Tooltip";
 import type { DatabaseStatus } from "../database/client";
+import { rangeClient, type RangeClient } from "../database/ranges";
 import { solutionClient, type SolutionClient } from "../database/solutions";
 import { RangeViewer } from "../features/range-viewer/RangeViewer";
 import { SettingsView } from "../features/settings/SettingsView";
 import { SolutionLibrary } from "../features/solution-library/SolutionLibrary";
 import { sampleProvider } from "../services/sample-strategies";
-import type { LoadedStrategy, StrategyProvider } from "../services/strategy-provider";
+import type { StrategyProvider } from "../services/strategy-provider";
 import { useSingleKeyPreference } from "../shortcuts/preference";
 import { ShortcutProvider, useShortcuts } from "../shortcuts/react";
 import { SECTIONS, type Section } from "./sections";
@@ -20,12 +21,14 @@ interface Props {
   loadStatus: () => Promise<DatabaseStatus>;
   solutions?: SolutionClient;
   strategies?: StrategyProvider;
+  ranges?: RangeClient;
 }
 
 export function App({
   loadStatus,
   solutions = solutionClient,
   strategies = sampleProvider,
+  ranges = rangeClient,
 }: Props) {
   const [singleKeys, setSingleKeys] = useSingleKeyPreference();
   return (
@@ -34,6 +37,7 @@ export function App({
         loadStatus={loadStatus}
         solutions={solutions}
         strategies={strategies}
+        ranges={ranges}
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
       />
@@ -44,6 +48,7 @@ export function App({
 interface ShellProps extends Props {
   solutions: SolutionClient;
   strategies: StrategyProvider;
+  ranges: RangeClient;
   singleKeys: boolean;
   onSingleKeysChange: (enabled: boolean) => void;
 }
@@ -52,13 +57,13 @@ function Shell({
   loadStatus,
   solutions,
   strategies,
+  ranges,
   singleKeys,
   onSingleKeysChange,
 }: ShellProps) {
   const storage = useStorageStatus(loadStatus);
   const [section, setSection] = useState<Section>("Study");
   const [focusMode, setFocusMode] = useState(false);
-  const [imported, setImported] = useState<LoadedStrategy[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   const sidebar = useRef<HTMLElement>(null);
 
@@ -120,11 +125,7 @@ function Shell({
             </p>
           )}
           {section === "Study" ? (
-            <RangeViewer
-              provider={strategies}
-              imported={imported}
-              onImport={(strategy) => setImported((all) => [...all, strategy])}
-            />
+            <RangeViewer provider={strategies} ranges={ranges} />
           ) : section === "Solutions" ? (
             <SolutionLibrary client={solutions} />
           ) : section === "Settings" ? (

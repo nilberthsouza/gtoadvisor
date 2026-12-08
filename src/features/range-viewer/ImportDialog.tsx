@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from "react";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
+import { Select } from "../../components/Select";
 import { Stack } from "../../components/Stack";
 import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
+import { POSITIONS } from "../../core/ranges/spot";
+import type { ImportRequest } from "../../services/imported-strategy";
 
 interface Props {
   open: boolean;
   /** Returns the problems found; none means the range was added. */
-  onImport: (name: string, text: string) => string[];
+  onImport: (request: ImportRequest) => Promise<string[]>;
   onClose: () => void;
 }
 
@@ -20,27 +23,49 @@ export function ImportDialog({ open, onImport, onClose }: Props) {
   );
 }
 
+const EMPTY: ImportRequest = { name: "", position: "", stack: "", text: "" };
+
 /** Mounted only while open, so each opening starts empty. */
 function ImportForm({ onImport }: Pick<Props, "onImport">) {
-  const [name, setName] = useState("");
-  const [text, setText] = useState("");
+  const [request, setRequest] = useState(EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
 
-  const submit = (event: FormEvent) => {
+  const field = (key: keyof ImportRequest) => ({
+    value: request[key],
+    onChange: (event: { target: { value: string } }) => {
+      const { value } = event.target;
+      setRequest((current) => ({ ...current, [key]: value }));
+    },
+  });
+
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setErrors(onImport(name, text));
+    setSaving(true);
+    setErrors(await onImport(request));
+    setSaving(false);
   };
 
   return (
     <form onSubmit={submit}>
       <Stack>
-        <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} />
+        <TextField label="Name" {...field("name")} />
+        <Stack row>
+          <Select
+            label="Position"
+            options={[
+              { value: "", label: "Not specified" },
+              ...POSITIONS.map((p) => ({ value: p, label: p })),
+            ]}
+            {...field("position")}
+          />
+          <TextField label="Stack (bb)" inputMode="decimal" {...field("stack")} />
+        </Stack>
         <TextArea
           label="Range text"
           hint='One line per action, such as "Raise 2.5: AA,KK,AKs:0.5". Unlisted hands have no data.'
-          value={text}
-          onChange={(event) => setText(event.target.value)}
           spellCheck={false}
+          {...field("text")}
         />
         {errors.length > 0 && (
           <div role="alert" className="alert">
@@ -53,9 +78,9 @@ function ImportForm({ onImport }: Pick<Props, "onImport">) {
             {errors.length > 5 && <p>{`${errors.length - 5} more problems.`}</p>}
           </div>
         )}
-        <p className="muted">Imported ranges are kept until you close the app.</p>
+        <p className="muted">Imported ranges are saved on this computer.</p>
         <div>
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="primary" disabled={saving}>
             Import
           </Button>
         </div>

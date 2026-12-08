@@ -63,7 +63,10 @@ to select, Delete to clear.
 
 Above the matrix: "Compare with" (None by default), "Import range" and "Export range". Export is a
 dialog with read-only text and Copy. Import asks for a name and the text, and stays open with the
-problems found. Imported ranges last until the app closes. The comparison is a panel below the
+problems found. Imported ranges are saved, with an optional
+position and stack. "Position" and "Stack" filters offer only existing values; a strategy without
+the value matches only "Any". "Delete range" appears for saved ranges and asks first. If saved
+ranges cannot be read, the sample ones stay usable and the problem is stated. The comparison is a panel below the
 matrix: actions in the shared combos, then up to 20 hands that differ most; choosing one selects
 it in the matrix.
 

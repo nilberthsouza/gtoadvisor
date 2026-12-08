@@ -32,12 +32,15 @@ ACCEPTANCE_TESTS, ENGINE_INTEGRATION, REFERENCE_DOCUMENTATION, LEGAL_AND_IP), mi
 M03 — Range viewer (in progress)
 
 ## Last Activity
-2026-12-08: M03 slice 3 (range text export/import, comparison of two strategies). Lint, types,
-191 UI tests, web build green; checked in a browser; Rust untouched.
+2026-12-08: M03 slice 4 (saved ranges, position and stack selection, delete). Published to GitHub.
+Lint, types, 212 UI tests, web build green locally; Rust is compiled and tested by CI.
 
 ## Next Activity
-Owner check of slices 2 and 3 in the desktop app (including Copy). Then M03 slice 4: position and
-stack selection, which needs strategies tied to spots and stored in the database (tests first).
+Confirm CI is green and owner check in the desktop app (import, restart, delete). Then close M03
+and start M04, range builder (tests first).
 
 ## Next Task Complexity
 COMPLEXA
+
+## Git
+Commits use the owner's identity only; no assistant co-author or contributor lines.

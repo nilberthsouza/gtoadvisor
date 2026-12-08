@@ -57,6 +57,20 @@ const defence = (() => {
 })();
 
 export const sampleProvider = createManualProvider([
-  { id: "sample-open", name: "Sample: opening range", data: opening, isSample: true },
-  { id: "sample-defence", name: "Sample: facing a raise", data: defence, isSample: true },
+  {
+    id: "sample-open",
+    name: "Sample: opening range",
+    position: "BTN",
+    stackBb: 100,
+    data: opening,
+    isSample: true,
+  },
+  {
+    id: "sample-defence",
+    name: "Sample: facing a raise",
+    position: "BB",
+    stackBb: 100,
+    data: defence,
+    isSample: true,
+  },
 ]);

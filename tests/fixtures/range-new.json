@@ -1,0 +1,14 @@
+{
+  "id": "r1",
+  "name": "Button open",
+  "position": "BTN",
+  "stackBb": 100.0,
+  "actions": [
+    { "id": "fold", "kind": "fold" },
+    { "id": "raise2.5", "kind": "raise", "sizeBb": 2.5 }
+  ],
+  "hands": {
+    "72o": { "fold": 1.0, "raise2.5": 0.0 },
+    "AA": { "fold": 0.0, "raise2.5": 1.0 }
+  }
+}

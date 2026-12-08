@@ -191,3 +191,15 @@
 - Acceptance criteria: AT-R2-4; invalid data rejected
 - Known limitations: imported ranges are not stored; compatibility with other tools' text not verified, and a range without action names is rejected; online reference page R2 not re-read; not yet opened in the desktop app; clipboard copy only tested with a stub
 - Next dependency: owner check in the app, then M03 slice 4
+
+## [2026-12-08] M03 slice 4: saved ranges, position and stack
+- Repository: gtoadvisor
+- Milestone: M03
+- Status: BLOCKED (waiting for the Rust tests in CI)
+- Description: migration 0003; list, save and delete ranges; position and stack filters; delete with confirmation.
+- Files changed: src-tauri/ (migrations/0003, src/ranges.rs, lib.rs, database.rs), src/core/ranges/spot.ts, src/database/ranges.ts, src/features/range-viewer/, src/services/, src/app/App.tsx, src/styles/base.css, tests/, docs/, CLAUDE.md
+- Tests created: src-tauri/tests/ranges.rs, tests/unit/ranges-client.test.ts, tests/acceptance/range-spots.test.tsx
+- Tests executed: vitest (212 passed), eslint, tsc, vite build, rustfmt; migration SQL checked with a throwaway Python script; layout checked in a browser at 1366x768
+- Acceptance criteria: Rust tests pass
+- Known limitations: Rust not compiled locally; saving and deleting not tried in the desktop app; manual and AI providers cannot save ranges
+- Next dependency: CI result, then owner check

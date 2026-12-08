@@ -26,6 +26,7 @@ Feature-specific rules are added by each milestone.
   followed by `hand:weight` items. A missing weight is 1, a combo overrides its class, a hand in no
   line has no data. Nothing is guessed: a line without an action is rejected.
 - Imported text is always "Imported · Imported reference", whatever its source was.
+- A stored range with invalid data is left out and named, never repaired.
 - Comparison covers only the combos with data in both; the rest are counted, not treated as zero.
   Actions match by kind and size. A hand's difference is the share of it played another way
   (frequency similarity, never accuracy or EV).

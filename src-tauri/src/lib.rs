@@ -1,9 +1,11 @@
 pub mod database;
+pub mod ranges;
 pub mod solutions;
 
 use std::sync::Mutex;
 
 use database::{Database, DatabaseError, DatabaseStatus};
+use ranges::{NewRange, StoredRange};
 use solutions::{SolutionQuery, SolutionSummary};
 use tauri::{Manager, State};
 
@@ -54,6 +56,21 @@ fn remove_sample_solutions(db: State<'_, AppDatabase>) -> Result<usize, String> 
     db.run(Database::remove_sample_solutions)
 }
 
+#[tauri::command]
+fn list_ranges(db: State<'_, AppDatabase>) -> Result<Vec<StoredRange>, String> {
+    db.run(Database::list_ranges)
+}
+
+#[tauri::command]
+fn save_range(db: State<'_, AppDatabase>, range: NewRange) -> Result<(), String> {
+    db.run(|db| db.save_range(&range))
+}
+
+#[tauri::command]
+fn delete_range(db: State<'_, AppDatabase>, id: String) -> Result<(), String> {
+    db.run(|db| db.delete_range(&id))
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -69,7 +86,10 @@ pub fn run() {
             list_solutions,
             set_solution_favorite,
             load_sample_solutions,
-            remove_sample_solutions
+            remove_sample_solutions,
+            list_ranges,
+            save_range,
+            delete_range
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GTOAdvisor");

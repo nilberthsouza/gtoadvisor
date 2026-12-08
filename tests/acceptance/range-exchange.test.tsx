@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "../../src/app/App";
 import { createManualProvider, type StrategyProvider } from "../../src/services/strategy-provider";
+import { memoryRanges } from "../range-fixtures";
 
 const status = { path: "C:/data/gtoadvisor.db", schemaVersion: 2, integrityOk: true };
 const actions = [
@@ -23,7 +24,7 @@ const provider = createManualProvider([
 ]);
 
 async function open(source: StrategyProvider = provider) {
-  render(<App loadStatus={async () => status} strategies={source} />);
+  render(<App loadStatus={async () => status} strategies={source} ranges={memoryRanges()} />);
   await screen.findByRole("button", { name: "Import range" });
 }
 
@@ -32,7 +33,8 @@ const strategyBox = () => screen.getByRole("combobox", { name: "Strategy" });
 const cell = (hand: string) =>
   screen.getByRole("gridcell", { name: new RegExp(`^${hand}:`) });
 
-function importRange(name: string, text: string) {
+/** Resolves once the dialog has either closed or reported a problem. */
+async function importRange(name: string, text: string) {
   fireEvent.click(button("Import range"));
   const dialog = within(screen.getByRole("dialog", { name: "Import range" }));
   fireEvent.change(dialog.getByRole("textbox", { name: "Name" }), { target: { value: name } });
@@ -40,6 +42,9 @@ function importRange(name: string, text: string) {
     target: { value: text },
   });
   fireEvent.click(dialog.getByRole("button", { name: "Import" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("dialog") && !screen.queryByRole("alert")).toBeFalsy(),
+  );
 }
 
 const compareWith = (id: string) =>
@@ -82,7 +87,7 @@ describe("export a range", () => {
 describe("import a range", () => {
   it("adds it, selects it and labels it as imported", async () => {
     await open();
-    importRange("Mine", "Fold: 22\nCall: AA");
+    await importRange("Mine", "Fold: 22\nCall: AA");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(strategyBox()).toHaveDisplayValue("Mine");
     expect(screen.getByText("Imported · Imported reference")).toBeInTheDocument();
@@ -92,7 +97,7 @@ describe("import a range", () => {
 
   it("keeps it after visiting another section", async () => {
     await open();
-    importRange("Mine", "Call: AA");
+    await importRange("Mine", "Call: AA");
     fireEvent.click(button("Settings"));
     fireEvent.click(button("Study"));
     await screen.findByRole("grid", { name: "Range matrix" });
@@ -101,7 +106,7 @@ describe("import a range", () => {
 
   it("stays open and explains invalid text", async () => {
     await open();
-    importRange("Mine", "AA,KK");
+    await importRange("Mine", "AA,KK");
     const dialog = screen.getByRole("dialog", { name: "Import range" });
     expect(within(dialog).getByRole("alert")).toHaveTextContent("start the line with an action");
     expect(within(strategyBox()).getAllByRole("option")).toHaveLength(2);
@@ -109,13 +114,13 @@ describe("import a range", () => {
 
   it("needs a name", async () => {
     await open();
-    importRange("  ", "Call: AA");
+    await importRange("  ", "Call: AA");
     expect(screen.getByRole("alert")).toHaveTextContent("Give the range a name");
   });
 
   it("works when there is no strategy yet", async () => {
     await open(createManualProvider([]));
-    importRange("Mine", "Call: AA");
+    await importRange("Mine", "Call: AA");
     expect(cell("AA")).toHaveAccessibleName("AA: Call 100%");
   });
 });

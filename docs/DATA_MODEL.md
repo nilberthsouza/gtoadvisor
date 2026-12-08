@@ -22,6 +22,12 @@ Adds to `solutions`: game_type, table_size, stack_bb, rake_percent, rake_cap_bb,
 preflop_sizes_json (big blinds), postflop_sizes_json (percent of pot), cold_call, cash_drop and
 is_sample. NULL means "not specified".
 
+## Schema version 3
+Adds to `ranges`: position (UTG to BB), stack_bb, actions_json (actions in display order) and
+metadata_json. AI ranges need generation details, as AI solutions do. NULL position or stack means
+"not specified". Rust commands `list_ranges`, `save_range` (one transaction; only imported ranges
+so far) and `delete_range`; the shape is fixed by `tests/fixtures/range*.json`.
+
 ## Library queries
 Rust commands `list_solutions`, `set_solution_favorite`, `load_sample_solutions` and
 `remove_sample_solutions`; SQL in `src-tauri/queries/` and `src-tauri/samples/`. The shape shared
@@ -34,13 +40,13 @@ with the interface is fixed by `tests/fixtures/solution-*.json`, checked on both
 - `status` (execution) and `convergence` are independent columns; `converged` is accepted only for
   a completed solver output whose metadata has non-empty `convergence_metrics`.
 - AI-generated solutions need `generation.generated_at` and `generation.configuration` in their
-  metadata. `ranges` do not have this check yet (M03).
+  metadata; AI-generated ranges need the same.
 - Frequencies are within [0, 1]. A missing row means "no data"; 0 means "never".
 - `training_sessions.configuration_snapshot` cannot be updated.
 - A database with a newer schema version than the app is refused, not modified.
 
 ## Enforced by application code (later milestones)
-- Frequencies of one hand sum to 1 within a tolerance (M03).
+- Frequencies of one hand sum to 1 within a tolerance (`parseStrategy`, on import and on load).
 
 ## Deferred
 `PokerGames`, `GameTrees`, `Boards` get tables when the engine integration defines them (M08).
