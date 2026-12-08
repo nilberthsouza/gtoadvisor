@@ -203,3 +203,15 @@
 - Acceptance criteria: Rust tests pass
 - Known limitations: Rust not compiled locally; saving and deleting not tried in the desktop app; manual and AI providers cannot save ranges
 - Next dependency: CI result, then owner check
+
+## [2026-12-08] M03 slice 4 verification
+- Repository: gtoadvisor
+- Milestone: M03
+- Status: COMPLETED
+- Description: CI passed on the pushed code; replaces the BLOCKED status above. First CI runs of the project.
+- Files changed: CLAUDE.md, feature-log/FEATURES.md
+- Tests created: none
+- Tests executed: GitHub Actions on Windows: lint, typecheck, UI tests, web build, rustfmt, clippy, cargo test
+- Acceptance criteria: met
+- Known limitations: saving and deleting not yet tried in the desktop app
+- Next dependency: owner check, then M04

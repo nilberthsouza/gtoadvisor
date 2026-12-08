@@ -33,10 +33,10 @@ M03 — Range viewer (in progress)
 
 ## Last Activity
 2026-12-08: M03 slice 4 (saved ranges, position and stack selection, delete). Published to GitHub.
-Lint, types, 212 UI tests, web build green locally; Rust is compiled and tested by CI.
+Lint, types, 212 UI tests, web build green locally; Rust is compiled and tested by CI (green).
 
 ## Next Activity
-Confirm CI is green and owner check in the desktop app (import, restart, delete). Then close M03
+Owner check in the desktop app (import, restart, delete). Then close M03
 and start M04, range builder (tests first).
 
 ## Next Task Complexity
