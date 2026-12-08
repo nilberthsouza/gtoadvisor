@@ -8,6 +8,7 @@ in our own words. Vendor numbers quoted by those pages are vendor claims, not ou
 | Date | Pages | Method | Result |
 |---|---|---|---|
 | 2026-12-08 | R1-R10 | Text fetch of public pages | All 10 loaded. Screenshots were **not** visually inspected (only alt text, mostly generic). Videos not reviewed. |
+| 2026-12-08 | R2 | Text fetch, re-read for M04 | No preflop categories listed. Screenshots not inspected. |
 
 Before implementing a feature, re-read its page, look at its screenshots, and add a log row.
 Pages are mostly undated (some content dates from 2022-2024), so the product may differ today.

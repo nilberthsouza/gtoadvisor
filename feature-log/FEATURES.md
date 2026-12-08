@@ -215,3 +215,27 @@
 - Acceptance criteria: met
 - Known limitations: saving and deleting not yet tried in the desktop app
 - Next dependency: owner check, then M04
+
+## [2026-12-08] M04 slice 1: range edit model
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED
+- Description: immutable edit history with painting, erasing, clearing, locks, undo/redo, preflop categories and suit filter.
+- Files changed: src/core/ranges/editor.ts, tests/unit/range-editor.test.ts, docs/, CLAUDE.md
+- Tests created: tests/unit/range-editor.test.ts (27)
+- Tests executed: vitest (239 passed, one worker), eslint, tsc, vite build
+- Acceptance criteria: AT-R2-1, AT-R2-2 (model level)
+- Known limitations: no screen yet; built ranges cannot be saved (only imported ones); no score; M03 desktop check by the owner not recorded; Rust not touched
+- Next dependency: M04 slice 2 (builder screen, keyboard painting)
+
+## [2026-12-08] Repository housekeeping
+- Repository: gtoadvisor
+- Milestone: none
+- Status: COMPLETED
+- Description: GitHub milestones M00-M09 created (M00-M02 closed); CLAUDE.md no longer tracked; screenshots in the README.
+- Files changed: .gitignore, README.md, docs/screenshots/, docs/IMPLEMENTATION_PLAN.md
+- Tests created: none
+- Tests executed: vitest from the parent folder with `--prefix` (239 passed)
+- Acceptance criteria: not applicable
+- Known limitations: screenshots show the web interface with sample data, not the desktop window; CLAUDE.md stays in the Git history
+- Next dependency: M04 slice 2

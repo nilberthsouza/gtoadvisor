@@ -7,6 +7,18 @@ the separate `gtoadvisor-engine` repository.
 export/import and comparison. Training, statistics and the solver are not built yet. The bundled
 ranges are illustrative samples, not solver output.
 
+## Screenshots
+Taken from the interface running with illustrative sample data.
+
+**Study: range matrix, summary and hand detail**
+![Range matrix with action summary and the combos of K8s](docs/screenshots/study.png)
+
+**Comparing two strategies**
+![Two sample strategies compared action by action and hand by hand](docs/screenshots/compare.png)
+
+**Solution library**
+![Solution list with filters, favorites and provenance](docs/screenshots/solutions.png)
+
 ## Requirements
 Node 24, Rust (version in `rust-toolchain.toml`), MSVC build tools and WebView2 on Windows.
 

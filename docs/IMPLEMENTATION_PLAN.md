@@ -10,4 +10,4 @@ M08 depends on engine M00-M05 and on contract 1.0 being implemented there. M00-M
 for the solver: they use fixtures, manual and provisional strategies.
 
 Git: conventional commits, feature branches, pull requests, CI before merge, tags per milestone.
-GitHub remotes, Projects and Milestones are not created yet (needs the owner's decision).
+GitHub remotes and Milestones exist; close each milestone there when it is done. Projects are not used yet.

@@ -39,3 +39,13 @@ Feature-specific rules are added by each milestone.
 - Filters: values of one filter are alternatives, filters combine, and a solution that does not
   specify an attribute never matches a filter on it. Unspecified values sort last.
 - Search matches part of the name; case is ignored for unaccented letters only.
+
+## Range builder (M04)
+- Editing works on the 1326 combos. A locked combo is never changed by painting, erasing or
+  clearing.
+- Painting sets a mix of the actions, normalized to 100%; erasing returns a combo to no data.
+- Locking and unlocking are undo steps, so undo never rewrites a combo while it is locked. An edit
+  that changes nothing adds no step; a new edit drops the redo steps.
+- Preflop categories (ours, the reference lists none): pairs, suited, offsuit, broadway (both cards
+  T or higher, pairs included), aces (at least one), suited connectors (AKs to 32s).
+- The suit filter keeps combos whose two cards are both of the chosen suits; no suit means all.
