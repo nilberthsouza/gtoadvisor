@@ -30,7 +30,10 @@ function combo(event: KeyboardEvent): string {
     .join("+");
 }
 
-const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable='false'])";
+// Checkboxes and radios take no text, so they must not block shortcuts such as Ctrl+Z.
+const EDITABLE =
+  "input:not([type='checkbox']):not([type='radio']), textarea, select, " +
+  "[contenteditable]:not([contenteditable='false'])";
 const ACTIVATABLE = "button, a[href], summary";
 
 export function createShortcutManager(singleKeys: () => boolean = () => true): ShortcutManager {

@@ -70,9 +70,25 @@ ranges cannot be read, the sample ones stay usable and the problem is stated. Th
 matrix: actions in the shared combos, then up to 20 hands that differ most; choosing one selects
 it in the matrix.
 
+## Range Builder
+Tools on top: Brush (one per action, plus Erase), Tool (Paint, Lock, Unlock), Suits (checkboxes;
+none chosen means all), category buttons (Pairs, Suited, Offsuit, Broadway, Aces, Suited
+connectors), Undo, Redo and Clear range. Clicking a hand, or Space/Enter on it, applies the tool
+to its combos (only the chosen suits); Delete erases the focused hand. The matrix, summary and hand
+detail are those of the viewer. A locked hand has a solid frame and a lock, a partly locked one a
+dashed frame; the cell label says "locked" or "partly locked". Every edit is announced in a status
+line ("Painted 6 combos with Raise 2.5 bb", "Nothing changed" when all aimed combos are locked or
+already so). Ctrl+Z undoes, Ctrl+Shift+Z redoes, Ctrl+X asks before clearing (locks stay). The
+action set is fixed (Fold, Call, Raise 2.5 bb) until sizes are editable; the brush paints 100% of
+one action. Saving and evaluation come with later slices.
+
 ## Solution library
 Filters in a sidebar (side by side below 1200 px), results with name and provenance in the same
 cell, favorite toggle, details of the selected solution below. Filter values come from the
 library itself. Removing sample data asks first. Ctrl+F focuses the search.
 
 Original visual identity only.
+
+## Training (Practice)
+Defined in TRAINING_UI.md: table, hand result panel, review, session setup, paths, keyboard and
+accessibility. Proposal of 2026-12-10, pending the owner's confirmation.

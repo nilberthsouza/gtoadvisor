@@ -7,13 +7,17 @@ interface Props {
   strategy: Strategy;
   selected: HandClass | null;
   onSelect: (hand: HandClass | null) => void;
+  /** Builder only: how many of a hand's combos are locked. */
+  locks?: (hand: HandClass) => "none" | "some" | "all";
+  /** Builder only: Delete acts on the focused hand instead of clearing the selection. */
+  onDelete?: (hand: HandClass) => void;
 }
 
 const LAST = MATRIX.length - 1;
 const clamp = (index: number) => Math.min(LAST, Math.max(0, index));
 
 /** ARIA grid: one tab stop, arrows move, Space or Enter select, Delete clears. */
-export function RangeMatrix({ strategy, selected, onSelect }: Props) {
+export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete }: Props) {
   const [[row, column], setActive] = useState<[number, number]>([0, 0]);
   const cells = useRef(new Map<HandClass, HTMLTableCellElement>());
 
@@ -39,7 +43,8 @@ export function RangeMatrix({ strategy, selected, onSelect }: Props) {
       onSelect(hand);
     } else if (!ends && event.key === "Delete") {
       event.preventDefault();
-      onSelect(null);
+      if (onDelete) onDelete(hand);
+      else onSelect(null);
     }
   };
 
@@ -58,6 +63,9 @@ export function RangeMatrix({ strategy, selected, onSelect }: Props) {
               const description = frequencies
                 ? mix.map((m) => `${actionLabel(m.action)} ${percent(m.frequency)}`).join(", ")
                 : "no data";
+              const lock = locks?.(hand) ?? "none";
+              const lockText =
+                lock === "all" ? ", locked" : lock === "some" ? ", partly locked" : "";
               return (
                 <td
                   key={hand}
@@ -69,10 +77,16 @@ export function RangeMatrix({ strategy, selected, onSelect }: Props) {
                     };
                   }}
                   role="gridcell"
-                  aria-label={`${hand}: ${description}`}
+                  aria-label={`${hand}: ${description}${lockText}`}
                   aria-selected={hand === selected}
                   tabIndex={r === row && c === column ? 0 : -1}
-                  className={frequencies ? "matrix-cell" : "matrix-cell no-data"}
+                  className={[
+                    "matrix-cell",
+                    frequencies ? "" : "no-data",
+                    lock === "none" ? "" : `lock-${lock}`,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
                   onClick={() => {
                     setActive([r, c]);
                     onSelect(hand);
@@ -83,6 +97,11 @@ export function RangeMatrix({ strategy, selected, onSelect }: Props) {
                   <span className="matrix-fill" aria-hidden="true">
                     {segments(mix)}
                   </span>
+                  {lock !== "none" && (
+                    <span className="matrix-lock" aria-hidden="true">
+                      🔒
+                    </span>
+                  )}
                   <span className="matrix-hand">{hand}</span>
                   <span className="matrix-main">
                     {!main

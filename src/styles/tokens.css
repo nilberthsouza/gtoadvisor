@@ -12,6 +12,7 @@
   --color-on-accent: #111315;
   --color-focus: #ffd479;
   --color-danger: #ff9b93;
+  --color-success: #8fe0b0;
 
   /* Strategy actions. Always paired with a label or symbol. */
   --color-fold: #6ea8fe;
@@ -21,6 +22,13 @@
   --color-allin: #d59cf0;
   --color-disabled: #4a5056;
   --color-on-action: #111315;
+
+  /* Four-color deck. The suit symbol is always shown too. */
+  --color-suit-spades: #4b5563;
+  --color-suit-hearts: #b91c1c;
+  --color-suit-diamonds: #1d4ed8;
+  --color-suit-clubs: #15803d;
+  --color-on-suit: #ffffff;
 
   --font-family: "Segoe UI", system-ui, sans-serif;
   --font-size-base: 14px;

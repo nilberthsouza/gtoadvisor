@@ -38,6 +38,7 @@ export function compareStrategies(first: Strategy, second: Strategy) {
   const totalSecond = list.map(() => 0);
   const differences: HandDifference[] = [];
   let shared = 0;
+  let totalApart = 0;
   let onlyFirst = 0;
   let onlySecond = 0;
 
@@ -64,6 +65,7 @@ export function compareStrategies(first: Strategy, second: Strategy) {
     }
     if (both === 0) continue;
     shared += both;
+    totalApart += apart;
     list.forEach((_, i) => {
       totalFirst[i]! += sumFirst[i]!;
       totalSecond[i]! += sumSecond[i]!;
@@ -86,6 +88,8 @@ export function compareStrategies(first: Strategy, second: Strategy) {
     shared,
     onlyFirst,
     onlySecond,
+    /** Frequency similarity over the shared combos, 0 to 1. Not accuracy, not EV (BR-5). */
+    similarity: shared === 0 ? null : 1 - totalApart / shared,
     actions: list.map((action, i) => ({
       action,
       first: shared === 0 ? null : totalFirst[i]! / shared,

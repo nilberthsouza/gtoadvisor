@@ -27,7 +27,7 @@ describe("design token contrast", () => {
   const backgrounds = ["bg", "bg-secondary", "surface"];
 
   it.each(backgrounds)("keeps text readable on %s", (background) => {
-    for (const text of ["text", "text-muted", "danger"]) {
+    for (const text of ["text", "text-muted", "danger", "success"]) {
       expect(contrast(text, background), text).toBeGreaterThanOrEqual(4.5);
     }
   });
@@ -42,6 +42,12 @@ describe("design token contrast", () => {
     expect(contrast("on-accent", "accent")).toBeGreaterThanOrEqual(4.5);
     for (const action of ["fold", "call", "raise", "check", "allin"]) {
       expect(contrast("on-action", action), action).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps card ranks readable on every suit color", () => {
+    for (const suit of ["spades", "hearts", "diamonds", "clubs"]) {
+      expect(contrast("on-suit", `suit-${suit}`), suit).toBeGreaterThanOrEqual(4.5);
     }
   });
 });

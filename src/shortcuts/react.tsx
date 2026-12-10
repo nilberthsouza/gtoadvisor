@@ -1,11 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createShortcutManager, type Handlers, type ShortcutManager } from "./manager";
 
 const ShortcutContext = createContext<ShortcutManager | null>(null);

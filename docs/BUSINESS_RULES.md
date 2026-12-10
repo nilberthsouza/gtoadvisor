@@ -30,6 +30,10 @@ Feature-specific rules are added by each milestone.
 - Comparison covers only the combos with data in both; the rest are counted, not treated as zero.
   Actions match by kind and size. A hand's difference is the share of it played another way
   (frequency similarity, never accuracy or EV).
+- Frequency similarity of a comparison is 1 minus the mean difference over the combos with data in
+  both, shown as a percentage; it is absent when no combo is shared. In the range builder it is
+  computed against a reference the user picks, and the reference's origin and classification are
+  shown with it (BR-1). A reference that is heuristic or sample data is never presented as GTO.
 
 ## Solution library (M02)
 - Provenance wording comes only from `src/core/solutions/provenance.ts`.
@@ -49,3 +53,19 @@ Feature-specific rules are added by each milestone.
 - Preflop categories (ours, the reference lists none): pairs, suited, offsuit, broadway (both cards
   T or higher, pairs included), aces (at least one), suited connectors (AKs to 32s).
 - The suit filter keeps combos whose two cards are both of the chosen suits; no suit means all.
+
+## Training (M06), confirmed by the owner on 2026-12-10
+- The reference score of a decision is `min(1, f[chosen] / max(f))` over the hero combo's frequencies
+  at that node; a combo without data is not scored (BR-4). Categories and hand score thresholds are
+  in TRAINING_UI.md.
+- Opponent actions are sampled from the opponent combo's reference frequencies with a generator
+  seeded by (session seed, hand number, node path): the same seed gives the same hand.
+- The run-out does not depend on the betting.
+- A node without a reference ends the hand there and is stated, never filled in.
+- The score names its reference and that reference's origin and classification (BR-1). It is not
+  accuracy or EV (BR-5); EV loss appears only with a reliable source (BR-6).
+- Betting is heads-up, in big blinds; bet and raise sizes are totals for the street. A call for less
+  than owed returns the excess; an all-in that cannot raise is a call. Minimum-raise rules are not
+  modelled yet. Chips are conserved (pot plus stacks).
+- The decision score and category thresholds are in `src/core/training/score.ts`: best >= 0.95, good
+  >= 0.50, wrong >= 0.10, blunder below; hand label best >= 95%, good >= 70%, wrong >= 40%.

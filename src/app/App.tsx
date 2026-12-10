@@ -6,6 +6,8 @@ import { Tooltip } from "../components/Tooltip";
 import type { DatabaseStatus } from "../database/client";
 import { rangeClient, type RangeClient } from "../database/ranges";
 import { solutionClient, type SolutionClient } from "../database/solutions";
+import { RangeBuilder } from "../features/range-builder/RangeBuilder";
+import { PracticeView } from "../features/training/PracticeView";
 import { RangeViewer } from "../features/range-viewer/RangeViewer";
 import { SettingsView } from "../features/settings/SettingsView";
 import { SolutionLibrary } from "../features/solution-library/SolutionLibrary";
@@ -22,6 +24,8 @@ interface Props {
   solutions?: SolutionClient;
   strategies?: StrategyProvider;
   ranges?: RangeClient;
+  /** Fixes the dealing of the trainer, for tests. */
+  trainerSeed?: number;
 }
 
 export function App({
@@ -29,6 +33,7 @@ export function App({
   solutions = solutionClient,
   strategies = sampleProvider,
   ranges = rangeClient,
+  trainerSeed,
 }: Props) {
   const [singleKeys, setSingleKeys] = useSingleKeyPreference();
   return (
@@ -38,6 +43,7 @@ export function App({
         solutions={solutions}
         strategies={strategies}
         ranges={ranges}
+        trainerSeed={trainerSeed}
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
       />
@@ -58,6 +64,7 @@ function Shell({
   solutions,
   strategies,
   ranges,
+  trainerSeed,
   singleKeys,
   onSingleKeysChange,
 }: ShellProps) {
@@ -126,6 +133,10 @@ function Shell({
           )}
           {section === "Study" ? (
             <RangeViewer provider={strategies} ranges={ranges} />
+          ) : section === "Practice" ? (
+            <PracticeView seed={trainerSeed} />
+          ) : section === "Range Builder" ? (
+            <RangeBuilder ranges={ranges} strategies={strategies} />
           ) : section === "Solutions" ? (
             <SolutionLibrary client={solutions} />
           ) : section === "Settings" ? (

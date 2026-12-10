@@ -13,7 +13,12 @@ const first = build({
     { id: "fold", kind: "fold" },
     { id: "raise", kind: "raise", sizeBb: 2.5 },
   ],
-  hands: { AA: { raise: 1 }, KK: { raise: 1 }, QQ: { fold: 1 }, "72o": { fold: 1 } },
+  hands: {
+    AA: { raise: 1 },
+    KK: { raise: 1 },
+    QQ: { fold: 1 },
+    "72o": { fold: 1 },
+  },
 });
 const second = build({
   actions: [
@@ -21,7 +26,12 @@ const second = build({
     { id: "big", kind: "raise", sizeBb: 2.5 },
     { id: "c", kind: "call" },
   ],
-  hands: { AA: { big: 1 }, KK: { big: 0.5, c: 0.5 }, QQ: { c: 1 }, JJ: { f: 1 } },
+  hands: {
+    AA: { big: 1 },
+    KK: { big: 0.5, c: 0.5 },
+    QQ: { c: 1 },
+    JJ: { f: 1 },
+  },
 });
 
 describe("compare two strategies", () => {
@@ -73,9 +83,45 @@ describe("compare two strategies", () => {
   });
 
   it("has no shares when nothing is shared", () => {
-    const other = build({ actions: [{ id: "f", kind: "fold" }], hands: { "22": { f: 1 } } });
+    const other = build({
+      actions: [{ id: "f", kind: "fold" }],
+      hands: { "22": { f: 1 } },
+    });
     const none = compareStrategies(first, other);
     expect(none.shared).toBe(0);
     expect(none.actions.every((a) => a.first === null && a.second === null)).toBe(true);
+  });
+});
+
+describe("similarity", () => {
+  it("is 1 minus the mean difference over the shared combos", () => {
+    const a = build({
+      actions: [
+        { id: "f", kind: "fold" },
+        { id: "r", kind: "raise", sizeBb: 2 },
+      ],
+      hands: { AA: { r: 1 }, KK: { r: 1 } },
+    });
+    const b = build({
+      actions: [
+        { id: "f", kind: "fold" },
+        { id: "r", kind: "raise", sizeBb: 2 },
+      ],
+      hands: { AA: { r: 1 }, KK: { f: 1 } },
+    });
+    expect(compareStrategies(a, a).similarity).toBe(1);
+    expect(compareStrategies(a, b).similarity).toBeCloseTo(0.5);
+  });
+
+  it("is null when no combo has data in both", () => {
+    const a = build({
+      actions: [{ id: "f", kind: "fold" }],
+      hands: { AA: { f: 1 } },
+    });
+    const b = build({
+      actions: [{ id: "f", kind: "fold" }],
+      hands: { KK: { f: 1 } },
+    });
+    expect(compareStrategies(a, b).similarity).toBeNull();
   });
 });

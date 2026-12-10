@@ -7,7 +7,11 @@ function press(
   init: KeyboardEventInit,
   target: HTMLElement = document.body,
 ) {
-  const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...init });
+  const event = new KeyboardEvent("keydown", {
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
   const listener = (e: Event) => void manager.handle(e as KeyboardEvent);
   target.addEventListener("keydown", listener);
   target.dispatchEvent(event);
@@ -68,23 +72,30 @@ describe("shortcut manager", () => {
     expect(press(manager, { key: "q" })).toBe(false);
   });
 
-  it.each(["<input />", "<textarea></textarea>", "<select></select>", "<div contenteditable></div>"])(
-    "does not override text editing in %s",
-    (html) => {
-      const manager = createShortcutManager();
-      const handler = vi.fn();
-      manager.push({
-        handlers: () => ({ undo: handler, focusMode: handler, clear: handler, save: handler }),
-      });
-      const target = element(html);
-      press(manager, { key: "z", ctrlKey: true }, target);
-      press(manager, { key: "f" }, target);
-      press(manager, { key: "Delete" }, target);
-      expect(handler).not.toHaveBeenCalled();
-      press(manager, { key: "s", ctrlKey: true }, target); // save does not edit text
-      expect(handler).toHaveBeenCalledOnce();
-    },
-  );
+  it.each([
+    "<input />",
+    "<textarea></textarea>",
+    "<select></select>",
+    "<div contenteditable></div>",
+  ])("does not override text editing in %s", (html) => {
+    const manager = createShortcutManager();
+    const handler = vi.fn();
+    manager.push({
+      handlers: () => ({
+        undo: handler,
+        focusMode: handler,
+        clear: handler,
+        save: handler,
+      }),
+    });
+    const target = element(html);
+    press(manager, { key: "z", ctrlKey: true }, target);
+    press(manager, { key: "f" }, target);
+    press(manager, { key: "Delete" }, target);
+    expect(handler).not.toHaveBeenCalled();
+    press(manager, { key: "s", ctrlKey: true }, target); // save does not edit text
+    expect(handler).toHaveBeenCalledOnce();
+  });
 
   it("leaves Enter and Space to buttons and links", () => {
     const manager = createShortcutManager();

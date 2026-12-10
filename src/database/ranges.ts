@@ -72,9 +72,12 @@ export function createRangeClient(invoke: Invoke = tauriInvoke): RangeClient {
       return { strategies, problems };
     },
 
-    async save({ id, name, position, stackBb, strategy }) {
+    async save({ id, name, position, stackBb, strategy, provenance }) {
       const { actions, hands } = strategy;
-      await invoke("save_range", { range: { id, name, position, stackBb, actions, hands } });
+      const { origin } = provenance;
+      await invoke("save_range", {
+        range: { id, name, origin, position, stackBb, actions, hands },
+      });
     },
 
     async remove(id) {

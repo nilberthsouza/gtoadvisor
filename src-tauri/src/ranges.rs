@@ -21,12 +21,18 @@ pub struct RangeAction {
 /// Hand or combo to action id to frequency.
 pub type Hands = BTreeMap<String, BTreeMap<String, f64>>;
 
-/// A range to store. Only imported ranges can be saved so far.
+fn imported() -> String {
+    "imported".into()
+}
+
+/// A range to store: imported or built by the user. The classification follows the origin.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NewRange {
     pub id: String,
     pub name: String,
+    #[serde(default = "imported")]
+    pub origin: String,
     pub position: Option<String>,
     pub stack_bb: Option<f64>,
     pub actions: Vec<RangeAction>,
@@ -89,14 +95,25 @@ impl Database {
 
     /// All or nothing.
     pub fn save_range(&self, range: &NewRange) -> Result<(), DatabaseError> {
+        let classification = match range.origin.as_str() {
+            "imported" => "imported_reference",
+            "user_created" => "custom_strategy",
+            other => {
+                return Err(DatabaseError::Sqlite(rusqlite::Error::ToSqlConversionFailure(
+                    format!("a range cannot be saved with origin {other}").into(),
+                )))
+            }
+        };
         let actions = serde_json::to_string(&range.actions).expect("actions serialize");
         let transaction = self.connection().unchecked_transaction()?;
         transaction.execute(
             "INSERT INTO ranges (id, name, origin, classification, position, stack_bb, actions_json)
-             VALUES (?1, ?2, 'imported', 'imported_reference', ?3, ?4, ?5)",
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![
                 range.id,
                 range.name,
+                range.origin,
+                classification,
                 range.position,
                 range.stack_bb,
                 actions

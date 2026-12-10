@@ -2,7 +2,11 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
 
-const status = { path: "C:/data/gtoadvisor.db", schemaVersion: 1, integrityOk: true };
+const status = {
+  path: "C:/data/gtoadvisor.db",
+  schemaVersion: 1,
+  integrityOk: true,
+};
 const renderApp = () => render(<App loadStatus={async () => status} />);
 const button = (name: string) => screen.getByRole("button", { name });
 const navigation = () => screen.queryByRole("navigation", { name: "Main" });
@@ -43,7 +47,9 @@ describe("M01: shortcut reference", () => {
     expect(row("Toggle focus mode")).toHaveTextContent("F");
     expect(row("Toggle focus mode")).toHaveTextContent("Available");
     expect(row("Undo")).toHaveTextContent("Ctrl+Z");
-    expect(row("Undo")).toHaveTextContent("Planned");
+    expect(row("Undo")).toHaveTextContent("Available");
+    expect(row("Save")).toHaveTextContent("Ctrl+S");
+    expect(row("Save")).toHaveTextContent("Available");
   });
 
   it("turns single-key shortcuts off and remembers it", () => {

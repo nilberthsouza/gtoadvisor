@@ -103,6 +103,23 @@ export function paint(
   return commit(history, { ...history.present, combos });
 }
 
+/** A new action starts at 0% in every painted combo. An id already in use changes nothing. */
+export function addAction(history: History, action: Action): History {
+  const { present } = history;
+  if (present.actions.some(({ id }) => id === action.id)) return history;
+  const combos = Object.fromEntries(
+    Object.entries(present.combos).map(([combo, frequencies]) => [
+      combo,
+      { ...frequencies, [action.id]: 0 },
+    ]),
+  );
+  return commit(history, {
+    ...present,
+    actions: [...present.actions, action],
+    combos,
+  });
+}
+
 export const clearAll = (history: History): History => paint(history, ALL_COMBOS, null);
 
 /**
@@ -134,7 +151,11 @@ export function undo(history: History): History {
 export function redo(history: History): History {
   const [next, ...rest] = history.future;
   if (!next) return history;
-  return { past: [...history.past, history.present], present: next, future: rest };
+  return {
+    past: [...history.past, history.present],
+    present: next,
+    future: rest,
+  };
 }
 
 // Preflop categories are our own definitions; the reference does not list any.

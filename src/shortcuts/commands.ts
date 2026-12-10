@@ -22,26 +22,63 @@ export interface Command {
 }
 
 export const COMMANDS: readonly Command[] = [
-  { id: "focusMode", keys: ["F"], description: "Toggle focus mode", available: true },
+  {
+    id: "focusMode",
+    keys: ["F"],
+    description: "Toggle focus mode",
+    available: true,
+  },
   // Handled natively by Dialog and Tooltip.
-  { id: "close", keys: ["Escape"], description: "Close dialog or tooltip", available: true },
-  { id: "undo", keys: ["Ctrl+Z"], description: "Undo", available: false },
-  { id: "redo", keys: ["Ctrl+Shift+Z"], description: "Redo", available: false },
-  { id: "save", keys: ["Ctrl+S"], description: "Save", available: false, inText: true },
-  { id: "search", keys: ["Ctrl+F"], description: "Search", available: true, inText: true },
-  { id: "confirm", keys: ["Enter"], description: "Confirm selection", available: true },
+  {
+    id: "close",
+    keys: ["Escape"],
+    description: "Close dialog or tooltip",
+    available: true,
+  },
+  { id: "undo", keys: ["Ctrl+Z"], description: "Undo", available: true },
+  { id: "redo", keys: ["Ctrl+Shift+Z"], description: "Redo", available: true },
+  {
+    id: "save",
+    keys: ["Ctrl+S"],
+    description: "Save",
+    available: true,
+    inText: true,
+  },
+  {
+    id: "search",
+    keys: ["Ctrl+F"],
+    description: "Search",
+    available: true,
+    inText: true,
+  },
+  {
+    id: "confirm",
+    keys: ["Enter"],
+    description: "Confirm selection",
+    available: true,
+  },
   {
     id: "navigate",
     keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
     description: "Navigate the range matrix",
     available: true,
   },
-  { id: "select", keys: ["Space"], description: "Select hand", available: true },
-  { id: "clear", keys: ["Delete"], description: "Clear selection", available: true },
+  {
+    id: "select",
+    keys: ["Space"],
+    description: "Select hand",
+    available: true,
+  },
+  {
+    id: "clear",
+    keys: ["Delete"],
+    description: "Clear selection",
+    available: true,
+  },
   {
     id: "clearRange",
     keys: ["Ctrl+X"],
     description: "Clear selected range (asks first)",
-    available: false,
+    available: true,
   },
 ];

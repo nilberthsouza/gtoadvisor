@@ -13,7 +13,10 @@ const columns: Column<Command>[] = [
         </kbd>
       )),
   },
-  { header: "Status", cell: (command) => (command.available ? "Available" : "Planned") },
+  {
+    header: "Status",
+    cell: (command) => (command.available ? "Available" : "Planned"),
+  },
 ];
 
 interface Props {

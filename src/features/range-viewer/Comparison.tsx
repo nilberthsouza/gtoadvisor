@@ -17,7 +17,10 @@ interface Props {
 
 const describeMix = (mix: HandDifference["first"]) =>
   sortActions(mix.map((m) => m.action))
-    .map((action) => ({ action, frequency: mix.find((m) => m.action === action)!.frequency }))
+    .map((action) => ({
+      action,
+      frequency: mix.find((m) => m.action === action)!.frequency,
+    }))
     .filter(({ frequency }) => frequency > 0)
     .map(({ action, frequency }) => `${actionLabel(action)} ${percent(frequency)}`)
     .join(", ");
@@ -29,8 +32,8 @@ const points = (change: number) => {
 
 export function Comparison({ first, second, onSelect }: Props) {
   const result = compareStrategies(first.strategy, second.strategy);
-  const totals = sortActions(result.actions.map((a) => a.action)).map(
-    (action) => result.actions.find((a) => a.action === action)!,
+  const totals = sortActions(result.actions.map((a) => a.action)).map((action) =>
+    result.actions.find((a) => a.action === action)!,
   );
   const hidden = result.differences.length - SHOWN;
   const only = (combos: number, name: string) =>
@@ -47,6 +50,11 @@ export function Comparison({ first, second, onSelect }: Props) {
         {only(result.onlyFirst, first.name)}
         {only(result.onlySecond, second.name)}
       </p>
+      {result.similarity !== null && (
+        <p>
+          <strong>{`Frequency similarity: ${percent(result.similarity)}`}</strong>
+        </p>
+      )}
       {result.shared > 0 && (
         <div className="table-scroll">
           <Table
@@ -55,8 +63,16 @@ export function Comparison({ first, second, onSelect }: Props) {
             rowKey={(row) => row.action.id}
             columns={[
               { header: "Action", cell: (row) => actionLabel(row.action) },
-              { header: first.name, cell: (row) => percent(row.first!), numeric: true },
-              { header: second.name, cell: (row) => percent(row.second!), numeric: true },
+              {
+                header: first.name,
+                cell: (row) => percent(row.first!),
+                numeric: true,
+              },
+              {
+                header: second.name,
+                cell: (row) => percent(row.second!),
+                numeric: true,
+              },
               {
                 header: "Change",
                 cell: (row) => points(row.second! - row.first!),
@@ -82,14 +98,18 @@ export function Comparison({ first, second, onSelect }: Props) {
                 },
                 { header: first.name, cell: (row) => describeMix(row.first) },
                 { header: second.name, cell: (row) => describeMix(row.second) },
-                { header: "Difference", cell: (row) => percent(row.difference), numeric: true },
+                {
+                  header: "Difference",
+                  cell: (row) => percent(row.difference),
+                  numeric: true,
+                },
               ]}
             />
           )}
           {hidden > 0 && <p className="muted">{`${hidden} more hands differ by less.`}</p>}
           <p className="muted">
             Difference is the share of the hand played another way. It does not say which strategy
-            is better.
+            is better, and it is not accuracy or EV.
           </p>
         </div>
       )}

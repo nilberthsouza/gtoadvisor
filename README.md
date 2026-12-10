@@ -4,14 +4,26 @@ Local-first desktop poker study platform (Tauri, React, TypeScript, SQLite). The
 the separate `gtoadvisor-engine` repository.
 
 **State:** in development. Working: solution library and a 13x13 range viewer with text
-export/import and comparison. Training, statistics and the solver are not built yet. The bundled
-ranges are illustrative samples, not solver output.
+export/import and comparison, and a range builder (painting with mixed frequencies, raise sizes,
+locks, undo/redo, save/load, export, evaluation against a reference by frequency similarity,
+Ctrl+S) and a practice table that plays a sample hand against a labelled sample tree
+(flop and turn). Training, statistics and the solver are not built yet. The bundled ranges are
+illustrative samples, not solver output.
 
 ## Screenshots
 Taken from the interface running with illustrative sample data.
 
 **Study: range matrix, summary and hand detail**
 ![Range matrix with action summary and the combos of K8s](docs/screenshots/study.png)
+
+**Range builder: mixed frequencies, locks, undo and redo, evaluation against a reference**
+![Range builder with a mixed range, locked combos, and an evaluation against a sample reference showing frequency similarity](docs/screenshots/builder.png)
+
+**Practice: the table, played against an illustrative sample tree (not solver output)**
+![Practice table with six seats, board, pot and the hero's actions](docs/screenshots/practice.png)
+
+**Practice: hand result with the reference score, street badges and review**
+![Hand result panel with score ring, street badges and the decision review](docs/screenshots/practice-result.png)
 
 **Comparing two strategies**
 ![Two sample strategies compared action by action and hand by hand](docs/screenshots/compare.png)

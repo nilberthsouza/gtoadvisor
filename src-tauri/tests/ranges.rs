@@ -57,6 +57,26 @@ fn saves_nothing_when_part_of_a_range_is_refused() {
 }
 
 #[test]
+fn saves_a_range_built_by_the_user_as_a_custom_strategy() {
+    let db = Database::open_in_memory().unwrap();
+    let mut range = new_range();
+    range.origin = "user_created".into();
+    db.save_range(&range).unwrap();
+    let listed = serde_json::to_value(db.list_ranges().unwrap()).unwrap();
+    assert_eq!(listed[0]["origin"], "user_created");
+    assert_eq!(listed[0]["classification"], "custom_strategy");
+}
+
+#[test]
+fn refuses_an_origin_that_cannot_be_saved_here() {
+    let db = Database::open_in_memory().unwrap();
+    let mut range = new_range();
+    range.origin = "ai_generated".into();
+    assert!(db.save_range(&range).is_err());
+    assert_eq!(count(&db, "ranges"), 0);
+}
+
+#[test]
 fn refuses_a_repeated_id() {
     let db = Database::open_in_memory().unwrap();
     db.save_range(&new_range()).unwrap();

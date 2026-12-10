@@ -239,3 +239,112 @@
 - Acceptance criteria: not applicable
 - Known limitations: screenshots show the web interface with sample data, not the desktop window; CLAUDE.md stays in the Git history
 - Next dependency: M04 slice 2
+
+## [2026-12-10] M04 slice 2: range builder screen
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED
+- Description: Range Builder section with brush, paint/lock/unlock tools, suit filter, category buttons, undo/redo, confirmed clear, status announcements, lock markers in the matrix.
+- Files changed: src/features/range-builder/, src/features/range-viewer/RangeMatrix.tsx, src/app/App.tsx, src/shortcuts/ (undo, redo and Ctrl+X available; radios and checkboxes no longer block shortcuts), src/styles/base.css, tests/, docs/, README.md, docs/screenshots/builder.png
+- Tests created: tests/acceptance/range-builder.test.tsx (19); shortcut reference test updated (Undo available, Save planned)
+- Tests executed: vitest (258 passed, one worker), eslint, tsc, vite build; layout checked in a screenshot at 1366x1000
+- Acceptance criteria: A8, A9, A10; AT-R2-1, AT-R2-2 (screen level); keyboard painting
+- Known limitations: built ranges cannot be saved or loaded yet (A11); one action at 100% per paint (no mixed frequencies); fixed actions; no drag painting; no evaluation or score; not tried in the desktop app; Rust untouched
+- Next dependency: M04 slice 3 (save and load, mixed frequencies, sizes)
+
+## [2026-12-10] M04 slice 3a: save built ranges
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED (Rust awaiting the owner's run)
+- Description: "Save range" in the builder (name, position, stack) stores the range as User-created / Custom strategy; it appears in Study. The backend `save_range` now takes an origin (imported or user_created) and derives the classification. Locks are not saved.
+- Files changed: src/services/built-strategy.ts, src/features/range-builder/ (SaveDialog, RangeBuilder), src/database/ranges.ts, src/app/App.tsx, src-tauri/src/ranges.rs, src-tauri/tests/ranges.rs, tests/, docs/ACCEPTANCE_TESTS.md, CLAUDE.md
+- Tests created: 4 acceptance tests (A11), tests/unit/built-strategy.test.ts (3), 2 Rust tests
+- Tests executed: vitest (265 passed, one worker), eslint, tsc; cargo not run here
+- Acceptance criteria: A11 (create and save)
+- Known limitations: no loading of a saved range back into the builder; no overwrite or rename; Ctrl+S still planned; Rust not compiled; not tried in the desktop app
+- Next dependency: M04 slice 3b (sizes, mixed frequencies, load into the builder)
+
+## [2026-12-10] M04 slice 3b: frequencies, sizes, loading
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED
+- Description: Frequency (%) field paints the brush at that share and the rest as fold; "Add raise size" adds an undoable action at 0% in painted combos; "Load range" replaces the builder with a saved range (fresh history).
+- Files changed: src/core/ranges/editor.ts (addAction), src/features/range-builder/ (RangeBuilder, LoadDialog), tests/unit/range-editor.test.ts, tests/acceptance/range-builder.test.tsx, CLAUDE.md
+- Tests created: 3 unit (addAction), 6 acceptance
+- Tests executed: vitest (274 passed, one worker), eslint, tsc, vite build; cargo not run here
+- Acceptance criteria: A8, A11 (load); mixed frequencies
+- Known limitations: only raise sizes can be added (no bet/check/all-in, no removing or renaming actions); the rest of a mix always goes to fold; loaded ranges save as new custom strategies (no overwrite); locks not saved; not tried in the desktop app
+- Next dependency: M04 slice 4 (export, evaluation, comparison, statistics)
+
+## [2026-12-10] M04 slice 4: export and evaluation
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED
+- Description: "Export range" shows and copies the built range as text; "Evaluate" compares it with a provided or saved reference and shows frequency similarity, the per-hand differences and the reference's origin and classification. Comparison now reports similarity.
+- Files changed: src/core/ranges/compare.ts, src/features/range-builder/ (EvaluatePanel, RangeBuilder), src/features/range-viewer/Comparison.tsx, src/app/App.tsx, tests/, docs/BUSINESS_RULES.md, CLAUDE.md
+- Tests created: 2 unit (similarity), 4 acceptance
+- Tests executed: vitest (280 passed, one worker), eslint, tsc, vite build; cargo not run here
+- Acceptance criteria: "evaluation names the reference type"; export
+- Known limitations: no opponent view; no drag painting; Ctrl+S still planned; normalising is implicit (mixes are always normalised); no EV or accuracy metric; Rust from slice 3a not compiled; not tried in the desktop app; README screenshot not refreshed
+- Next dependency: close M04 after the owner's checks
+
+## [2026-12-10] M04: Ctrl+S and builder screenshot
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED
+- Description: Ctrl+S opens the save dialog in the builder (also while typing); with an empty range it says there is nothing to save. The shortcut reference lists Save as Available. README builder screenshot now shows a mixed range, locks and an evaluation. Everything left out of the builder was filed as GitHub issues 1-10 in milestone M04.
+- Files changed: src/shortcuts/commands.ts, src/features/range-builder/RangeBuilder.tsx, tests/acceptance/range-builder.test.tsx, tests/acceptance/shortcuts.test.tsx, README.md, docs/screenshots/builder.png, CLAUDE.md
+- Tests created: 3 acceptance (Ctrl+S)
+- Tests executed: vitest (283 passed, one worker), eslint, tsc, vite build
+- Acceptance criteria: save shortcut
+- Known limitations: Ctrl+S works only in the builder; screenshot is the web interface with sample data and the storage error line hidden; see issues 1-10
+- Next dependency: owner checks (issue 9)
+
+## [2026-12-10] Training UI definition and plan deviations
+- Repository: gtoadvisor
+- Milestone: M06 (planning)
+- Status: COMPLETED (documentation only)
+- Description: UI of the trainer (table, hand result panel, review, session setup), score and move categories (proposed), multi-path postflop hand tree, deviations from the plan. Based on the owner's prototype and screenshots, used as visual reference only.
+- Files changed: docs/TRAINING_UI.md, docs/IMPLEMENTATION_PLAN.md, docs/BUSINESS_RULES.md, docs/ACCEPTANCE_TESTS.md, docs/UI_SPECS.md, milestones/M06-training-mode.md, CLAUDE.md
+- Tests created: none (AT-T1..T8 listed as pending)
+- Tests executed: none
+- Acceptance criteria: not applicable
+- Known limitations: thresholds and deviations await the owner; postflop references need engine contract changes (engine issues 1-2); DATA_MODEL.md not yet reviewed for the decision rows
+- Next dependency: owner confirmation, then M06 slice a
+
+## [2026-12-10] M06 slice a: training core
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: COMPLETED
+- Description: pure model of a trainer hand: cards and canonical combos, seeded rolls and shuffles, High/Low/off action picking, reference score and categories (confirmed thresholds), heads-up betting with chip conservation, a hand tree where the opponent plays from a node strategy provider, hero decisions scored and recorded, branching back to a decision, per-street summary.
+- Files changed: src/core/training/ (cards, provider, rng, score, betting, hand), tests/unit/training/ (3 files), tests/training-fixtures.ts, docs/BUSINESS_RULES.md, docs/ACCEPTANCE_TESTS.md, CLAUDE.md
+- Tests created: 41 (rng and score 13, betting 15, hand 13)
+- Tests executed: vitest (training files), eslint, tsc
+- Acceptance criteria: AT-T1, AT-T2, AT-T3, AT-T4, AT-T5, AT-T7, AT-T8 at model level; AT-R3-1, AT-R3-2
+- Known limitations: heads-up only, no minimum-raise rule; showdown has no winner yet (evaluator is issue 14); one sample tree; no UI, no persistence; grouped scoring by action kind only; Street and Spot starts take a ready start node
+- Next dependency: M06 slice b (table UI)
+
+## [2026-12-10] M06 slice b: practice table
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: COMPLETED
+- Description: Practice section plays a hand on a table: six seats, spot title, pot, board, hero cards, face-down opponent cards, the actions of the node (a call says its cost), opponent actions announced in a status line, a hidden text summary of the table, focus moving to the first action after each decision (not on opening), a minimal hand-over panel with Next hand and Repeat hand. References come from an illustrative sample tree (flop and turn) labelled Sample and not solver output; beyond the turn the hand ends with no reference.
+- Files changed: src/features/training/ (Table, PlayingCard, PracticeView, format, practice-config), src/services/sample-tree.ts, src/app/App.tsx (Practice section, trainerSeed), src/styles/tokens.css (four-color deck), src/styles/base.css, tests/acceptance/practice-table.test.tsx, tests/unit/sample-tree.test.ts, tests/unit/tokens.test.ts, README.md, docs/screenshots/practice.png, CLAUDE.md
+- Tests created: 10 acceptance, 14 unit (sample tree), 1 token contrast
+- Tests executed: vitest (346 passed, one worker), eslint, tsc, vite build; layout in headless Edge at 1366x768 and 1024x700
+- Acceptance criteria: AT-T1, AT-T3, AT-T8 at screen level; table accessibility (axe)
+- Known limitations: no result panel, score or review yet (slice c); no showdown winner (issue 14); no keyboard shortcuts for actions (issue 19); no persistence; heads-up only; sample frequencies follow a hand-strength rule; contrast not measured in jsdom
+- Next dependency: M06 slice c (result panel and review)
+- Incident: a CSS replacement of mine matched the data-table `.table` rule and deleted about 260 lines of base.css. Rebuilt from git HEAD plus the builder's missing rules (`.matrix-lock`, `.lock-all`, `.lock-some`, `.choice > span`); the Practice class is now `.practice-table`. The builder screenshot checks out against the earlier one; the lock frame styling is reconstructed.
+
+## [2026-12-10] M06 slice c: hand result, review, branches
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: COMPLETED
+- Description: End of hand shows a Hand result panel: Reference score meter (percentage as text), move label with symbol, one badge per street with a word state, the reference name and type, "EV loss: not available". A hand without scored decisions says NO SCORE, never 0%. Review steps through decisions (buttons and arrow keys) showing board, pot, reference mix, choice and score. Try another action returns to a decision keeping the cards; every finished path stays reviewable as Path 1..n.
+- Files changed: src/features/training/ (ResultPanel, ReviewPanel, ScoreRing, PracticeView, format), src/core/training/hand.ts (decision keeps its actions), src/styles, tests
+- Tests created: tests/acceptance/practice-result.test.tsx (11), tests/unit/result-panel.test.tsx, decision record test
+- Tests executed: vitest 359 passed (one worker), eslint, tsc, build; layout checked in headless Edge
+- Acceptance criteria: AT-T6, AT-T7 at screen level
+- Known limitations: no persistence of sessions; showdown winner not computed; sample frequencies only
+- Next dependency: M06 persistence and setup

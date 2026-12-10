@@ -13,12 +13,12 @@ Target: WCAG 2.2 AA for desktop use.
 
 | Shortcut | Action |
 |---|---|
-| Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
+| Ctrl+Z / Ctrl+Shift+Z | Undo / redo (Range Builder) |
 | Ctrl+S, Ctrl+F | Save, search |
 | F | Focus mode |
 | Escape, Enter | Close, confirm |
 | Arrows, Space | Navigate matrix, select hand |
-| Delete | Clear selection |
+| Delete | Clear selection (Study); erase the focused hand (Range Builder) |
 | Ctrl+X | Clear selected range (confirmation) |
 
 A "Skip to content" link is the first tab stop.

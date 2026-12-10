@@ -1,11 +1,11 @@
 # M06 — Training mode
 - **Objective:** play drills and record every decision.
 - **Scope:** Full Hand / Street / Spot; Standard / Grouped / Simple; Actions / Frequency; RNG; hand and board selection; pause, resume, history, replay; panels; feedback.
-- **Dependencies:** M03, M05. Re-read R3, R7.
-- **Technical design:** seeded dealing; session state machine; reference from `StrategyProvider`.
+- **Dependencies:** M03 (M05 only to save sessions as named drills; see IMPLEMENTATION_PLAN deviations). Re-read R3, R7.
+- **Technical design:** hand tree with several postflop paths, seeded dealing and opponent rolls, session state machine, node strategies from a provider (sample trees until the engine delivers postflop). See docs/TRAINING_UI.md.
 - **Business rules:** BR-1, BR-6, BR-8; move categories defined here.
 - **Acceptance criteria:** a session completes; decisions recorded with the reference used; resume works.
-- **Tests:** AT-R3-1 to AT-R3-4, AT-R7-1.
-- **Tasks:** dealing; grading; session persistence; table UI.
+- **Tests:** AT-R3-1 to AT-R3-4, AT-R7-1, AT-T1 to AT-T8.
+- **Tasks (slices):** a core (tree, RNG, score); b table UI; c result panel and review; d persistence; e modes, difficulty, RNG, start from a solution.
 - **Completion:** A17, A18 green.
 - **Documentation:** BUSINESS_RULES.md.

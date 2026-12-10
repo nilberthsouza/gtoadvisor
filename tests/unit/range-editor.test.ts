@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  addAction,
   categoryCombos,
   clearAll,
   createHistory,
@@ -171,12 +172,44 @@ describe("to and from a strategy", () => {
   it("round-trips an existing strategy and stays valid", () => {
     const source = {
       actions,
-      hands: { ...Object.fromEntries(HAND_CLASSES.map((hand) => [hand, fold])), AsAh: raise },
+      hands: {
+        ...Object.fromEntries(HAND_CLASSES.map((hand) => [hand, fold])),
+        AsAh: raise,
+      },
     };
     const draft = draftFrom(source);
     expect(Object.keys(draft.combos)).toHaveLength(1326);
     const result = toStrategy(draft);
     expect(parseStrategy(result).ok).toBe(true);
     expect(draftFrom(result)).toEqual(draft);
+  });
+});
+
+describe("addAction", () => {
+  const start = () => createHistory(draftFrom({ actions, hands: { AA: raise } }));
+
+  it("adds the action at 0% to every painted combo, as one undoable step", () => {
+    const next = addAction(start(), { id: "raise6", kind: "raise", sizeBb: 6 });
+    expect(next.present.actions.map((a) => a.id)).toEqual(["fold", "raise2.5", "raise6"]);
+    expect(toStrategy(next.present).hands.AA).toEqual({ ...raise, raise6: 0 });
+    expect(parseStrategy(toStrategy(next.present)).ok).toBe(true);
+    expect(undo(next).present.actions).toHaveLength(2);
+    expect(redo(undo(next)).present.actions).toHaveLength(3);
+  });
+
+  it("ignores an id that already exists", () => {
+    const history = start();
+    expect(addAction(history, { id: "fold", kind: "fold" })).toBe(history);
+  });
+
+  it("keeps locks", () => {
+    const locked = setLocked(start(), ["AsAh"], true);
+    expect(
+      addAction(locked, {
+        id: "raise6",
+        kind: "raise",
+        sizeBb: 6,
+      }).present.locked.has("AsAh"),
+    ).toBe(true);
   });
 });
