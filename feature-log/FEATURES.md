@@ -348,3 +348,14 @@
 - Acceptance criteria: AT-T6, AT-T7 at screen level
 - Known limitations: no persistence of sessions; showdown winner not computed; sample frequencies only
 - Next dependency: M06 persistence and setup
+
+## [2026-12-11] M06 slice d: session setup and history
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: COMPLETED (device storage; database storage open)
+- Description: Practice has a Session setup panel: opponent randomness (Off, High, Low) and an optional whole-number seed, validated, remembered on the device; Start session begins a new session with it. The toolbar shows the hand, seed and randomness so a session can be reproduced. Each finished hand path is recorded once in a history (hands, average reference score over scored hands, last ten hands, Clear history). Unscored hands count as played but not in the average.
+- Files changed: src/features/training/ (session-store, SetupPanel, HistoryPanel, PracticeView, practice-config), src/styles/base.css, tests
+- Tests created: tests/unit/training/session-store.test.ts (9), tests/acceptance/practice-setup.test.tsx (7)
+- Tests executed: vitest 375 passed (one worker), eslint, tsc, build
+- Known limitations: setup and history live in localStorage, not SQLite, so they are not a source for statistics (BR-7); the database tables are issue 18. Spot, mode, difficulty and board selection from the setup design are not built; only the sample spot exists.
+- Next dependency: issue 18 (migration, Rust commands, client)

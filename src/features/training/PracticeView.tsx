@@ -15,22 +15,45 @@ import { actionButtonLabel, bb, cardText, describeToken, STREET_NAMES } from "./
 import { practiceConfig, SPOT_TITLE } from "./practice-config";
 import { ResultPanel } from "./ResultPanel";
 import { ReviewPanel } from "./ReviewPanel";
+import {
+  clearHistory,
+  loadHistory,
+  loadSetup,
+  recordHand,
+  saveSetup,
+  type Setup,
+} from "./session-store";
+import { HistoryPanel } from "./HistoryPanel";
+import { SetupPanel } from "./SetupPanel";
 import { Table } from "./Table";
 
 interface Session {
+  /** One per session, so the history can tell sessions apart. */
+  id: string;
+  /** One per hand attempt (also a repeat), so a finished hand is recorded once. */
+  attempt: number;
   seed: number;
+  rng: Setup["rng"];
   number: number;
   hand: Hand;
   /** Earlier finished paths of this deal: the ones the user left to try another action. */
   branches: readonly Hand[];
 }
 
-const begin = (seed: number, number: number): Session => ({
+let attempts = 0;
+
+const begin = (id: string, seed: number, rng: Setup["rng"], number: number): Session => ({
+  id,
+  attempt: ++attempts,
   seed,
+  rng,
   number,
-  hand: startHand(practiceConfig(seed, number)),
+  hand: startHand(practiceConfig(seed, number, rng)),
   branches: [],
 });
+
+const newSessionId = () => `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6)}`;
+const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 /** What happened since the hero last acted, in words. */
 function recent(hand: Hand): string {
@@ -38,6 +61,8 @@ function recent(hand: Hand): string {
   const heroAt = path.findLastIndex((token) => token.split(":")[1] === "hero");
   return path.slice(Math.max(heroAt, 0)).map(describeToken).join(". ");
 }
+
+const MODE_NAMES = { off: "Off", high: "High", low: "Low" } as const;
 
 function summaryText(hand: Hand): string {
   const { state } = hand;
@@ -61,9 +86,13 @@ function outcome(hand: Hand): string {
 }
 
 export function PracticeView({ seed }: { seed?: number }) {
+  const [setup, setSetup] = useState(loadSetup);
   const [session, setSession] = useState<Session>(() =>
-    begin(seed ?? Math.floor(Math.random() * 2 ** 31), 1),
+    begin(newSessionId(), setup.seed ?? seed ?? randomSeed(), setup.rng, 1),
   );
+  const [history, setHistory] = useState(loadHistory);
+  const [settingUp, setSettingUp] = useState(false);
+  const recorded = useRef<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [viewPath, setViewPath] = useState(0);
   const actions = useRef<HTMLDivElement>(null);
@@ -75,6 +104,25 @@ export function PracticeView({ seed }: { seed?: number }) {
   const options = heroOptions(hand);
   const over = hand.status !== "heroToAct";
   const paths = over ? [...session.branches, hand] : session.branches;
+
+  // Each finished path is recorded once, however often the screen redraws.
+  useEffect(() => {
+    if (!over) return;
+    const key = `${session.id}:${session.attempt}:${session.branches.length}`;
+    if (recorded.current === key) return;
+    recorded.current = key;
+    const { score, label } = summarize(hand);
+    setHistory(
+      recordHand({
+        session: session.id,
+        hand: session.number,
+        score,
+        label,
+        decisions: hand.decisions.length,
+        at: new Date().toISOString(),
+      }),
+    );
+  }, [over, hand, session]);
 
   // After the user acts, focus goes where the next decision is. Not on opening the section.
   useEffect(() => {
@@ -94,7 +142,15 @@ export function PracticeView({ seed }: { seed?: number }) {
   const restart = (number: number) => {
     moveFocus.current = true;
     setReviewing(false);
-    setSession(begin(session.seed, number));
+    setSession(begin(session.id, session.seed, session.rng, number));
+  };
+  const startSession = (next: Setup) => {
+    saveSetup(next);
+    setSetup(next);
+    moveFocus.current = true;
+    setReviewing(false);
+    setSettingUp(false);
+    setSession(begin(newSessionId(), next.seed ?? randomSeed(), next.rng, 1));
   };
   const openReview = () => {
     setViewPath(paths.length - 1);
@@ -112,7 +168,13 @@ export function PracticeView({ seed }: { seed?: number }) {
     <Stack>
       <div className="toolbar">
         <span>{`Hand ${session.number}`}</span>
+        <span>{`Seed ${session.seed}`}</span>
+        <span>{`Randomness: ${MODE_NAMES[session.rng]}`}</span>
+        <Button onClick={() => setSettingUp(true)}>Session setup</Button>
       </div>
+      {settingUp && (
+        <SetupPanel setup={setup} onStart={startSession} onCancel={() => setSettingUp(false)} />
+      )}
       <Table
         title={SPOT_TITLE}
         state={hand.state}
@@ -161,6 +223,15 @@ export function PracticeView({ seed }: { seed?: number }) {
           <ProvenanceLine provenance={reference.provenance} />
           <p className="muted">Illustrative frequencies, not solver output.</p>
         </div>
+      )}
+      {history.length > 0 && (
+        <HistoryPanel
+          history={history}
+          onClear={() => {
+            clearHistory();
+            setHistory([]);
+          }}
+        />
       )}
     </Stack>
   );

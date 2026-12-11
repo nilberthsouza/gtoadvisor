@@ -849,3 +849,13 @@ dd {
   color: var(--color-text-muted);
   border-style: dashed;
 }
+
+/* Session setup and history */
+.setup {
+  max-width: 36rem;
+}
+
+.history-list {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-4);
+}
