@@ -303,7 +303,7 @@ describe("A11: save a built range", () => {
     const dialog = screen.getByRole("dialog", { name: "Save range" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(status$()).toHaveTextContent("Saved My open"));
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     fireEvent.click(button("Study"));
     expect(await screen.findByText(/User-created/)).toBeInTheDocument();
