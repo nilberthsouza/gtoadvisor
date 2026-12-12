@@ -99,9 +99,11 @@ impl Database {
             "imported" => "imported_reference",
             "user_created" => "custom_strategy",
             other => {
-                return Err(DatabaseError::Sqlite(rusqlite::Error::ToSqlConversionFailure(
-                    format!("a range cannot be saved with origin {other}").into(),
-                )))
+                return Err(DatabaseError::Sqlite(
+                    rusqlite::Error::ToSqlConversionFailure(
+                        format!("a range cannot be saved with origin {other}").into(),
+                    ),
+                ))
             }
         };
         let actions = serde_json::to_string(&range.actions).expect("actions serialize");
