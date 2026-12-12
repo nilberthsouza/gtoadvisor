@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { MATRIX, type HandClass } from "../../core/ranges/hands";
 import { summarizeHand, type Strategy } from "../../core/ranges/strategy";
 import { actionLabel, actionLetter, percent, segments, taken } from "./actions";
@@ -11,14 +11,60 @@ interface Props {
   locks?: (hand: HandClass) => "none" | "some" | "all";
   /** Builder only: Delete acts on the focused hand instead of clearing the selection. */
   onDelete?: (hand: HandClass) => void;
+  /**
+   * Builder only: a rectangle of hands chosen by dragging, or with Shift+arrows and then Enter or
+   * Space. Without it the matrix selects one hand at a time.
+   */
+  onSelectMany?: (hands: HandClass[]) => void;
+}
+
+type Cell = [number, number];
+
+/** Every hand in the rectangle between two cells, row by row. */
+function rectangle([r1, c1]: Cell, [r2, c2]: Cell): HandClass[] {
+  const hands: HandClass[] = [];
+  for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+    for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) hands.push(MATRIX[r]![c]!);
+  }
+  return hands;
 }
 
 const LAST = MATRIX.length - 1;
 const clamp = (index: number) => Math.min(LAST, Math.max(0, index));
 
 /** ARIA grid: one tab stop, arrows move, Space or Enter select, Delete clears. */
-export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete }: Props) {
-  const [[row, column], setActive] = useState<[number, number]>([0, 0]);
+export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete, onSelectMany }: Props) {
+  const [[row, column], setActive] = useState<Cell>([0, 0]);
+  // The rectangle being chosen: from where it started to where it reaches now.
+  const [pending, setPending] = useState<{ from: Cell; to: Cell } | null>(null);
+  const dragging = useRef(false);
+  const swallowClick = useRef(false);
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
+  const finish = useRef<(hands: HandClass[]) => void>(() => {});
+  finish.current = (hands) => onSelectMany?.(hands);
+
+  useEffect(() => {
+    const release = () => {
+      if (!dragging.current) return;
+      dragging.current = false;
+      const range = pendingRef.current;
+      setPending(null);
+      if (range && (range.from[0] !== range.to[0] || range.from[1] !== range.to[1])) {
+        swallowClick.current = true;
+        finish.current(rectangle(range.from, range.to));
+      }
+    };
+    document.addEventListener("pointerup", release);
+    return () => document.removeEventListener("pointerup", release);
+  }, []);
+
+  const inPending = (r: number, c: number) =>
+    pending !== null &&
+    r >= Math.min(pending.from[0], pending.to[0]) &&
+    r <= Math.max(pending.from[0], pending.to[0]) &&
+    c >= Math.min(pending.from[1], pending.to[1]) &&
+    c <= Math.max(pending.from[1], pending.to[1]);
   const cells = useRef(new Map<HandClass, HTMLTableCellElement>());
 
   const onKeyDown = (event: KeyboardEvent, hand: HandClass) => {
@@ -36,11 +82,25 @@ export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete }: P
     if (move && (!ends || event.key === "Home" || event.key === "End")) {
       event.preventDefault();
       const [nextRow, nextColumn] = [clamp(move[0]), clamp(move[1])];
+      if (event.shiftKey && onSelectMany && event.key.startsWith("Arrow")) {
+        setPending({ from: pending?.from ?? [row, column], to: [nextRow, nextColumn] });
+      } else {
+        setPending(null);
+      }
       setActive([nextRow, nextColumn]);
       cells.current.get(MATRIX[nextRow]![nextColumn]!)?.focus();
     } else if (!ends && (event.key === " " || event.key === "Enter")) {
       event.preventDefault();
-      onSelect(hand);
+      if (pending && onSelectMany) {
+        setPending(null);
+        onSelectMany(rectangle(pending.from, pending.to));
+      } else {
+        onSelect(hand);
+      }
+    } else if (event.key === "Escape" && pending) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPending(null);
     } else if (!ends && event.key === "Delete") {
       event.preventDefault();
       if (onDelete) onDelete(hand);
@@ -84,10 +144,26 @@ export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete }: P
                     "matrix-cell",
                     frequencies ? "" : "no-data",
                     lock === "none" ? "" : `lock-${lock}`,
+                    inPending(r, c) ? "matrix-pending" : "",
                   ]
                     .filter(Boolean)
                     .join(" ")}
+                  onPointerDown={(event) => {
+                    if (!onSelectMany || event.button !== 0) return;
+                    dragging.current = true;
+                    setPending({ from: [r, c], to: [r, c] });
+                  }}
+                  onPointerEnter={() => {
+                    if (dragging.current) {
+                      setPending((now) => (now ? { ...now, to: [r, c] } : now));
+                      setActive([r, c]);
+                    }
+                  }}
                   onClick={() => {
+                    if (swallowClick.current) {
+                      swallowClick.current = false;
+                      return;
+                    }
                     setActive([r, c]);
                     onSelect(hand);
                   }}

@@ -263,6 +263,68 @@ describe("clear range (BR-10)", () => {
   });
 });
 
+describe("Paint a rectangle (issue 2)", () => {
+  const drag = (from: string, to: string) => {
+    fireEvent.pointerDown(cell(from), { button: 0 });
+    fireEvent.pointerEnter(cell(to));
+    fireEvent.pointerUp(document);
+    fireEvent.click(cell(to));
+  };
+
+  it("paints every hand between two cells in one undo step", () => {
+    open();
+    drag("AA", "KK");
+    for (const hand of ["AA", "AKs", "AKo", "KK"]) {
+      expect(cell(hand)).toHaveAccessibleName(new RegExp(`^${hand}: Raise 2.5 bb 100%`));
+    }
+    expect(status$()).toHaveTextContent(/Painted 28 combos with Raise 2.5 bb/);
+    undoKey();
+    expect(cell("AA")).toHaveAccessibleName("AA: no data");
+    expect(cell("KK")).toHaveAccessibleName("KK: no data");
+  });
+
+  it("keeps locked combos as they were", () => {
+    open();
+    fireEvent.click(radio("Lock"));
+    fireEvent.click(cell("AA"));
+    fireEvent.click(radio("Paint"));
+    drag("AA", "AKs");
+    expect(cell("AA")).toHaveAccessibleName(/no data, locked/);
+    expect(cell("AKs")).toHaveAccessibleName(/Raise 2.5 bb 100%/);
+  });
+
+  it("still paints one hand on a plain click", () => {
+    open();
+    fireEvent.pointerDown(cell("AA"), { button: 0 });
+    fireEvent.pointerUp(document);
+    fireEvent.click(cell("AA"));
+    expect(status$()).toHaveTextContent("Painted 6 combos with Raise 2.5 bb");
+  });
+
+  it("selects a rectangle with Shift+arrows and paints it on Enter", () => {
+    open();
+    cell("AA").focus();
+    fireEvent.keyDown(cell("AA"), { key: "ArrowRight", shiftKey: true });
+    fireEvent.keyDown(cell("AKs"), { key: "ArrowDown", shiftKey: true });
+    expect(cell("AKs")).toHaveClass("matrix-pending");
+    fireEvent.keyDown(cell("AA"), { key: "Enter" });
+    expect(cell("AA")).toHaveAccessibleName(/Raise 2.5 bb 100%/);
+    expect(cell("KK")).toHaveAccessibleName(/Raise 2.5 bb 100%/);
+    expect(cell("AKo")).toHaveAccessibleName(/Raise 2.5 bb 100%/);
+    expect(cell("QQ")).toHaveAccessibleName("QQ: no data");
+  });
+
+  it("drops the pending rectangle on Escape", () => {
+    open();
+    cell("AA").focus();
+    fireEvent.keyDown(cell("AA"), { key: "ArrowRight", shiftKey: true });
+    fireEvent.keyDown(cell("AKs"), { key: "Escape" });
+    expect(cell("AA")).not.toHaveClass("matrix-pending");
+    fireEvent.keyDown(cell("AKs"), { key: "Enter" });
+    expect(cell("AA")).toHaveAccessibleName("AA: no data");
+  });
+});
+
 describe("accessibility", () => {
   it("has no violations with painted, locked and filtered state", async () => {
     open();
@@ -274,6 +336,41 @@ describe("accessibility", () => {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(result.violations.map((v) => v.id)).toEqual([]);
+  }, 30000);
+
+  const violations = async () =>
+    (await axe.run(document.body, { rules: { "color-contrast": { enabled: false } } })).violations.map(
+      (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`,
+    );
+
+  it("has no violations with the save, export and clear dialogs open", async () => {
+    open();
+    fireEvent.click(cell("AA"));
+    fireEvent.click(button("Save range"));
+    expect(await violations()).toEqual([]);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(button("Export range"));
+    expect(await violations()).toEqual([]);
+  }, 30000);
+
+  it("has no violations with the load dialog and the evaluation shown", async () => {
+    open([reference]);
+    fireEvent.click(cell("AA"));
+    fireEvent.click(button("Load range"));
+    await screen.findByText("No saved ranges yet.");
+    expect(await violations()).toEqual([]);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    fireEvent.click(button("Evaluate"));
+    const panel = await screen.findByRole("region", { name: "Evaluation" });
+    fireEvent.change(await within(panel).findByRole("combobox", { name: "Reference range" }), {
+      target: { value: "ref" },
+    });
+    await within(panel).findByText(/Frequency similarity/);
+    expect(await violations()).toEqual([]);
   }, 30000);
 });
 

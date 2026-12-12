@@ -359,3 +359,16 @@
 - Tests executed: vitest 375 passed (one worker), eslint, tsc, build
 - Known limitations: setup and history live in localStorage, not SQLite, so they are not a source for statistics (BR-7); the database tables are issue 18. Spot, mode, difficulty and board selection from the setup design are not built; only the sample spot exists.
 - Next dependency: issue 18 (migration, Rust commands, client)
+
+## [2026-12-12] M04: rectangle painting and builder accessibility tests
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: COMPLETED (issue 2 done; issue 8 automated part done, manual pass open)
+- Description: dragging across the matrix, or Shift+arrows then Enter or Space, paints the whole rectangle as one undo step; locked combos hold; the status line announces the count; Escape cancels; a dashed frame (not colour alone) shows the pending rectangle. A plain click still paints one hand. Study keeps one-hand selection. axe now also runs with the save, export, clear and load dialogs and the evaluation panel open.
+- Files changed: src/features/range-viewer/RangeMatrix.tsx, src/features/range-builder/RangeBuilder.tsx, src/styles/base.css, tests/acceptance/range-builder.test.tsx, docs/ACCESSIBILITY.md
+- Tests created: 5 rectangle tests, 2 axe tests (383 total)
+- Tests executed: eslint, tsc, vitest (382 passed)
+- Acceptance criteria: a drag over several cells is one undo step; locked combos hold; announced in the status line
+- Known limitations: rectangle only (no free-form path); touch drag untested; screen reader pass pending
+- Next dependency: issues 6 and 7
+

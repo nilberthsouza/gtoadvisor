@@ -18,6 +18,7 @@ Target: WCAG 2.2 AA for desktop use.
 | F | Focus mode |
 | Escape, Enter | Close, confirm |
 | Arrows, Space | Navigate matrix, select hand |
+| Shift+arrows, then Enter or Space | Range Builder: choose a rectangle of hands and paint it (Escape cancels); dragging with the pointer does the same |
 | Delete | Clear selection (Study); erase the focused hand (Range Builder) |
 | Ctrl+X | Clear selected range (confirmation) |
 
@@ -25,3 +26,5 @@ A "Skip to content" link is the first tab stop.
 
 Automated checks: axe-core in tests. jsdom cannot check contrast, so token pairs are computed in
 tests/unit/tokens.test.ts and the rest is reviewed in the running app.
+
+Range Builder: axe runs in tests with the painted/locked state, the save, export and load dialogs, and the evaluation panel open (no violations). A screen reader and keyboard-only pass in the desktop app is still to be done by the owner (issue 8).

@@ -357,6 +357,10 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
             setHand(target);
             if (target) apply(combosOf(target));
           }}
+          onSelectMany={(targets) => {
+            setHand(targets.at(-1) ?? null);
+            apply(targets.flatMap(combosOf));
+          }}
           onDelete={erase}
           locks={lockState}
         />

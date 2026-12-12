@@ -544,6 +544,17 @@ dd {
   );
 }
 
+/* The rectangle being chosen by dragging or Shift+arrows: a dashed frame, not colour alone. */
+.matrix-cell.matrix-pending {
+  z-index: 1;
+  outline: 2px dashed var(--color-focus);
+  outline-offset: -2px;
+}
+
+.matrix {
+  user-select: none;
+}
+
 .matrix-cell:focus-visible {
   z-index: 1;
   outline: 3px solid var(--color-focus);
