@@ -20,3 +20,18 @@ export interface Spot {
 
 export const describeSpot = ({ position, stackBb }: Spot) =>
   [position, stackBb === null ? null : `${stackBb} bb`].filter(Boolean).join(" · ");
+
+/** Why comparing the two may mislead. A side that says nothing is stated, not assumed (BR-4). */
+export function spotWarnings(yours: Spot, reference: Spot): string[] {
+  const check = (name: string, mine: string | null, theirs: string | null) => {
+    if (mine === theirs) return null;
+    if (mine === null) return `${name} not specified for your range; the reference is ${theirs}.`;
+    if (theirs === null) return `${name} not specified for the reference; your range is ${mine}.`;
+    return `${name} differs: your range is ${mine}, the reference is ${theirs}.`;
+  };
+  const stack = ({ stackBb }: Spot) => (stackBb === null ? null : `${stackBb} bb`);
+  return [
+    check("Position", yours.position, reference.position),
+    check("Stack", stack(yours), stack(reference)),
+  ].filter((warning) => warning !== null);
+}

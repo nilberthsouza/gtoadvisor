@@ -136,3 +136,35 @@ fn requires_generation_details_for_ai_ranges() {
         .execute("UPDATE ranges SET metadata_json = '{}' WHERE id = 'a'", [])
         .is_err());
 }
+
+#[test]
+fn overwrites_a_user_range_and_keeps_its_locks() {
+    let db = Database::open_in_memory().unwrap();
+    let mut range = new_range();
+    range.origin = "user_created".into();
+    db.save_range(&range).unwrap();
+
+    range.name = "Renamed".into();
+    range.hands.remove("72o");
+    // One lock on a combo without data, one on a combo that has its own entry.
+    range.hands.insert("AsAh".into(), range.hands["AA"].clone());
+    range.locks = vec!["7s2h".into(), "AsAh".into()];
+    db.update_range(&range).unwrap();
+
+    let listed = db.list_ranges().unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!(listed[0].name, "Renamed");
+    assert_eq!(listed[0].hands, range.hands);
+    assert_eq!(listed[0].locks, range.locks);
+}
+
+#[test]
+fn refuses_to_overwrite_an_imported_or_missing_range() {
+    let db = Database::open_in_memory().unwrap();
+    assert!(db.update_range(&new_range()).is_err());
+    db.save_range(&new_range()).unwrap();
+    let mut range = new_range();
+    range.name = "Changed".into();
+    assert!(db.update_range(&range).is_err());
+    assert_ne!(db.list_ranges().unwrap()[0].name, "Changed");
+}

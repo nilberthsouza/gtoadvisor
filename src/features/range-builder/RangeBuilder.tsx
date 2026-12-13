@@ -2,17 +2,24 @@ import { useState } from "react";
 import { Button } from "../../components/Button";
 import { ChoiceGroup } from "../../components/ChoiceGroup";
 import { Panel } from "../../components/Panel";
+import { Select } from "../../components/Select";
 import { Stack } from "../../components/Stack";
 import { TextField } from "../../components/TextField";
 import {
+  actionId,
   addAction,
+  CATEGORY_NAMES,
   categoryCombos,
   clearAll,
   createHistory,
   draftFrom,
+  lockedUses,
   mixFrom,
   paint,
   redo,
+  removeAction,
+  resizeAction,
+  sameAction,
   setLocked,
   toStrategy,
   undo,
@@ -21,6 +28,7 @@ import {
   type Draft,
   type History as EditHistory,
 } from "../../core/ranges/editor";
+import type { ActionKind } from "../../core/ranges/strategy";
 import { combosOf, HAND_CLASSES, SUITS, type Combo, type HandClass } from "../../core/ranges/hands";
 import { useShortcuts } from "../../shortcuts/react";
 import { actionLabel } from "../range-viewer/actions";
@@ -35,6 +43,8 @@ import { EvaluatePanel } from "./EvaluatePanel";
 import { buildStrategy, type SaveRequest } from "../../services/built-strategy";
 import { ClearDialog } from "./ClearDialog";
 import { LoadDialog } from "./LoadDialog";
+import { OpponentView } from "./OpponentView";
+import { Statistics } from "./Statistics";
 import { SaveDialog } from "./SaveDialog";
 
 const START_ACTIONS = [
@@ -47,14 +57,17 @@ const ERASE = "erase";
 type Tool = "paint" | "lock" | "unlock";
 type Suit = (typeof SUITS)[number];
 
-const CATEGORIES: { category: Category; label: string }[] = [
-  { category: "pairs", label: "Pairs" },
-  { category: "suited", label: "Suited" },
-  { category: "offsuit", label: "Offsuit" },
-  { category: "broadway", label: "Broadway" },
-  { category: "aces", label: "Aces" },
-  { category: "suitedConnectors", label: "Suited connectors" },
+const CATEGORIES = Object.keys(CATEGORY_NAMES) as Category[];
+
+const NEW_ACTIONS: { value: ActionKind; label: string }[] = [
+  { value: "raise", label: "Raise" },
+  { value: "bet", label: "Bet" },
+  { value: "call", label: "Call" },
+  { value: "check", label: "Check" },
+  { value: "allin", label: "All-in" },
+  { value: "fold", label: "Fold" },
 ];
+const isSized = (kind: ActionKind) => kind === "bet" || kind === "raise";
 
 const SUIT_LABELS: Record<Suit, { name: string; symbol: string }> = {
   s: { name: "Spades", symbol: "♠" },
@@ -103,11 +116,15 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
   const [evaluating, setEvaluating] = useState(false);
   const [frequency, setFrequency] = useState("100");
   const [newSize, setNewSize] = useState("");
+  const [newKind, setNewKind] = useState<ActionKind>("raise");
+  const [chosenRest, setRest] = useState("fold");
+  const [opponent, setOpponent] = useState(false);
+  /** The stored range this draft came from or was last saved as. */
+  const [source, setSource] = useState<LoadedStrategy | null>(null);
 
   const { history } = state;
   const draft = history.present;
   const { actions } = draft;
-  const foldAction = actions.find(({ kind }) => kind === "fold");
   const brushOptions = [
     ...actions.map((action) => ({
       value: action.id,
@@ -140,8 +157,14 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
     });
   };
 
-  /** The brush can share its combos with fold; fold itself and erasing cannot. */
-  const mixes = foldAction !== undefined && brush !== ERASE && brush !== foldAction.id;
+  /** The brush can share its combos with one other action; erasing cannot. */
+  const others = actions.filter(({ id }) => id !== brush);
+  const mixes = brush !== ERASE && others.length > 0;
+  const rest =
+    others.find(({ id }) => id === chosenRest) ??
+    others.find(({ kind }) => kind === "fold") ??
+    others[0];
+  const brushAction = actions.find(({ id }) => id === brush);
 
   const apply = (targets: readonly Combo[]) => {
     const aimed = withSuits(targets, suits);
@@ -157,7 +180,7 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
         setState({ ...state, message: "Frequency must be between 1 and 100" });
         return;
       }
-      const weights = mixes ? { [brush]: share, [foldAction!.id]: 100 - share } : { [brush]: 1 };
+      const weights = mixes ? { [brush]: share, [rest!.id]: 100 - share } : { [brush]: 1 };
       commit(
         paint(history, aimed, mixFrom(actions, weights)),
         (n) => `Painted ${combos(n)} with ${brushLabel}${share < 100 ? ` at ${share}%` : ""}`,
@@ -192,53 +215,102 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
     commit(clearAll(history), (n) => `Cleared ${combos(n)}`);
   };
 
-  const addSize = () => {
-    const size = Number(newSize.trim().replace(",", "."));
-    if (!(Number.isFinite(size) && size > 0)) {
-      setState({
-        ...state,
-        message: "Raise size must be a positive number of big blinds",
-      });
-      return;
-    }
-    const action = { id: `raise${size}`, kind: "raise" as const, sizeBb: size };
-    const label = actionLabel(action);
-    if (actions.some(({ id }) => id === action.id)) {
-      setState({ ...state, message: `${label} already exists` });
-      return;
-    }
+  const say = (message: string) => setState({ ...state, message });
+
+  /** Records an action edit as one undo step. */
+  const step = (next: EditHistory, done: string) =>
     setState({
-      history: addAction(history, action),
-      undone: [...state.undone, `added ${label}`],
+      history: next,
+      undone: [...state.undone, lowerFirst(done)],
       redone: [],
-      message: `Added ${label}`,
+      message: done,
     });
+
+  /** The typed size, or null after saying why not. */
+  const readSize = () => {
+    const size = Number(newSize.trim().replace(",", "."));
+    if (Number.isFinite(size) && size > 0) return size;
+    say("Size must be a positive number of big blinds");
+    return null;
+  };
+
+  const add = () => {
+    let sizeBb: number | undefined;
+    if (isSized(newKind)) {
+      const size = readSize();
+      if (size === null) return;
+      sizeBb = size;
+    }
+    const wanted = sizeBb === undefined ? { kind: newKind } : { kind: newKind, sizeBb };
+    const label = actionLabel({ id: "", ...wanted });
+    if (actions.some((action) => sameAction(action, wanted))) {
+      say(`${label} already exists`);
+      return;
+    }
+    step(addAction(history, { id: actionId(actions, wanted), ...wanted }), `Added ${label}`);
     setNewSize("");
   };
 
-  const load = ({ name, strategy }: LoadedStrategy) => {
+  const lockedMessage = (label: string) => `Locked combos use ${label}: unlock them first`;
+
+  const resize = () => {
+    const size = readSize();
+    if (size === null || !brushAction) return;
+    const label = actionLabel(brushAction);
+    const next = resizeAction(history, brush, size);
+    if (next === history) {
+      say(lockedUses(draft, brush) ? lockedMessage(label) : "That size already exists");
+      return;
+    }
+    const resized = next.present.actions[actions.indexOf(brushAction)]!;
+    step(next, `Resized ${label} to ${actionLabel(resized)}`);
+    setBrush(resized.id);
+    setNewSize("");
+  };
+
+  const remove = () => {
+    if (!brushAction) return;
+    const label = actionLabel(brushAction);
+    const next = removeAction(history, brush);
+    if (next === history) {
+      say(lockedUses(draft, brush) ? lockedMessage(label) : "A range needs at least one action");
+      return;
+    }
+    step(next, `Removed ${label}`);
+  };
+
+  const load = (range: LoadedStrategy) => {
+    const { name, strategy, locks } = range;
     const first = strategy.actions.find(({ kind }) => kind !== "fold") ?? strategy.actions[0]!;
     setBrush(first.id);
     setHand(null);
     setLoading(false);
+    setSource(range);
     setState({
-      history: createHistory(draftFrom(strategy)),
+      history: createHistory(draftFrom(strategy, locks)),
       undone: [],
       redone: [],
       message: `Loaded ${name}`,
     });
   };
 
-  const save = async (request: SaveRequest) => {
-    const result = buildStrategy(crypto.randomUUID(), request, toStrategy(draft));
+  /** Only a range the user built can be saved over. */
+  const overwritable = source?.provenance.origin === "user_created" ? source : null;
+
+  const save = async (request: SaveRequest, overwrite: boolean) => {
+    const target = overwrite ? overwritable : null;
+    const id = target?.id ?? crypto.randomUUID();
+    const result = buildStrategy(id, request, toStrategy(draft));
     if (!result.ok) return result.errors;
+    const loaded = { ...result.loaded, locks: [...draft.locked] };
     try {
-      await ranges.save(result.loaded);
+      await (target ? ranges.update(loaded) : ranges.save(loaded));
     } catch (reason) {
       return [`Could not save: ${String(reason)}`];
     }
+    setSource(loaded);
     setSaving(false);
-    setState((now) => ({ ...now, message: `Saved ${result.loaded.name}` }));
+    setState((now) => ({ ...now, message: `Saved ${loaded.name}` }));
     return [];
   };
 
@@ -306,23 +378,44 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
           max={100}
           value={frequency}
           disabled={!mixes}
-          hint="The rest goes to fold."
           onChange={(event) => setFrequency(event.target.value)}
         />
+        <Select
+          label="Rest goes to"
+          options={others.map((action) => ({ value: action.id, label: actionLabel(action) }))}
+          value={rest?.id ?? ""}
+          disabled={!mixes}
+          onChange={(event) => setRest(event.target.value)}
+        />
+      </div>
+      <div className="toolbar">
+        <Select
+          label="New action"
+          options={NEW_ACTIONS}
+          value={newKind}
+          onChange={(event) => setNewKind(event.target.value as ActionKind)}
+        />
         <TextField
-          label="New raise size (bb)"
+          label="Size (bb)"
+          hint="For bet and raise."
           inputMode="decimal"
           value={newSize}
           onChange={(event) => setNewSize(event.target.value)}
         />
-        <Button onClick={addSize}>Add raise size</Button>
+        <Button onClick={add}>Add action</Button>
+        {brushAction && isSized(brushAction.kind) && (
+          <Button onClick={resize}>{`Resize ${actionLabel(brushAction)}`}</Button>
+        )}
+        {brushAction && actions.length > 1 && (
+          <Button onClick={remove}>{`Remove ${actionLabel(brushAction)}`}</Button>
+        )}
       </div>
       <div className="toolbar">
         <fieldset className="choices">
           <legend>Apply to a category</legend>
-          {CATEGORIES.map(({ category, label }) => (
+          {CATEGORIES.map((category) => (
             <Button key={category} onClick={() => apply(categoryCombos(category))}>
-              {label}
+              {CATEGORY_NAMES[category]}
             </Button>
           ))}
         </fieldset>
@@ -343,6 +436,9 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
           disabled={empty}
         >
           Evaluate
+        </Button>
+        <Button aria-pressed={opponent} onClick={() => setOpponent((on) => !on)}>
+          Opponent view
         </Button>
         <Button onClick={() => setSaving(true)} disabled={empty}>
           Save range
@@ -367,6 +463,7 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
         <Stack>
           <RangeSummary strategy={toStrategy(draft)} />
           <HandDetail strategy={toStrategy(draft)} hand={hand} />
+          <Statistics draft={draft} />
           <Panel title="Locks">
             <p>{`Locked combos: ${locked}`}</p>
             <Button
@@ -385,16 +482,35 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
           strategy={toStrategy(draft)}
           provider={strategies}
           ranges={ranges}
+          spot={source ?? { position: null, stackBb: null }}
           onSelect={setHand}
         />
       )}
+      {opponent && <OpponentView provider={strategies} ranges={ranges} />}
       <ExportDialog
         open={exporting}
         strategy={exporting ? toStrategy(draft) : null}
         onClose={() => setExporting(false)}
       />
-      <SaveDialog open={saving} onSave={save} onClose={() => setSaving(false)} />
-      <LoadDialog open={loading} ranges={ranges} onLoad={load} onClose={() => setLoading(false)} />
+      <SaveDialog
+        open={saving}
+        onSave={save}
+        saved={
+          overwritable && {
+            name: overwritable.name,
+            position: overwritable.position ?? "",
+            stack: overwritable.stackBb === null ? "" : String(overwritable.stackBb),
+          }
+        }
+        onClose={() => setSaving(false)}
+      />
+      <LoadDialog
+        open={loading}
+        ranges={ranges}
+        onLoad={load}
+        onDelete={(id) => setSource((current) => (current?.id === id ? null : current))}
+        onClose={() => setLoading(false)}
+      />
       <ClearDialog open={clearing} onClear={clear} onClose={() => setClearing(false)} />
     </Stack>
   );

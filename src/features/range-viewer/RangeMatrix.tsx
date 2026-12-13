@@ -4,6 +4,8 @@ import { summarizeHand, type Strategy } from "../../core/ranges/strategy";
 import { actionLabel, actionLetter, percent, segments, taken } from "./actions";
 
 interface Props {
+  /** Accessible name, to tell two matrices apart. */
+  label?: string;
   strategy: Strategy;
   selected: HandClass | null;
   onSelect: (hand: HandClass | null) => void;
@@ -33,7 +35,9 @@ const LAST = MATRIX.length - 1;
 const clamp = (index: number) => Math.min(LAST, Math.max(0, index));
 
 /** ARIA grid: one tab stop, arrows move, Space or Enter select, Delete clears. */
-export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete, onSelectMany }: Props) {
+export function RangeMatrix(props: Props) {
+  const { label = "Range matrix", strategy, selected } = props;
+  const { onSelect, locks, onDelete, onSelectMany } = props;
   const [[row, column], setActive] = useState<Cell>([0, 0]);
   // The rectangle being chosen: from where it started to where it reaches now.
   const [pending, setPending] = useState<{ from: Cell; to: Cell } | null>(null);
@@ -109,7 +113,7 @@ export function RangeMatrix({ strategy, selected, onSelect, locks, onDelete, onS
   };
 
   return (
-    <table role="grid" aria-label="Range matrix" className="matrix">
+    <table role="grid" aria-label={label} className="matrix">
       <tbody>
         {MATRIX.map((hands, r) => (
           <tr key={hands[0]}>

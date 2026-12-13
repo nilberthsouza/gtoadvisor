@@ -10,23 +10,25 @@ import type { SaveRequest } from "../../services/built-strategy";
 interface Props {
   open: boolean;
   /** Returns the problems found; none means the range was saved. */
-  onSave: (request: SaveRequest) => Promise<string[]>;
+  onSave: (request: SaveRequest, overwrite: boolean) => Promise<string[]>;
+  /** The saved range that can be overwritten, as it was saved; null when there is none. */
+  saved: SaveRequest | null;
   onClose: () => void;
 }
 
-export function SaveDialog({ open, onSave, onClose }: Props) {
+export function SaveDialog({ open, onSave, saved, onClose }: Props) {
   return (
     <Dialog open={open} title="Save range" onClose={onClose}>
-      {open && <SaveForm onSave={onSave} />}
+      {open && <SaveForm onSave={onSave} saved={saved} />}
     </Dialog>
   );
 }
 
 const EMPTY: SaveRequest = { name: "", position: "", stack: "" };
 
-/** Mounted only while open, so each opening starts empty. */
-function SaveForm({ onSave }: Pick<Props, "onSave">) {
-  const [request, setRequest] = useState(EMPTY);
+/** Mounted only while open, so each opening starts from the saved range or empty. */
+function SaveForm({ onSave, saved }: Pick<Props, "onSave" | "saved">) {
+  const [request, setRequest] = useState(saved ?? EMPTY);
   const [errors, setErrors] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -38,11 +40,14 @@ function SaveForm({ onSave }: Pick<Props, "onSave">) {
     },
   });
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  const send = async (overwrite: boolean) => {
     setSaving(true);
-    setErrors(await onSave(request));
+    setErrors(await onSave(request, overwrite));
     setSaving(false);
+  };
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void send(saved !== null);
   };
 
   return (
@@ -70,12 +75,17 @@ function SaveForm({ onSave }: Pick<Props, "onSave">) {
             </ul>
           </div>
         )}
-        <p className="muted">Saved as a custom strategy on this computer. Locks are not saved.</p>
-        <div>
+        <p className="muted">Saved as a custom strategy on this computer, with its locks.</p>
+        <Stack row>
           <Button type="submit" variant="primary" disabled={saving}>
-            Save
+            {saved ? "Save changes" : "Save"}
           </Button>
-        </div>
+          {saved && (
+            <Button disabled={saving} onClick={() => void send(false)}>
+              Save as new
+            </Button>
+          )}
+        </Stack>
       </Stack>
     </form>
   );

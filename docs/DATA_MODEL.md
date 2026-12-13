@@ -25,8 +25,10 @@ is_sample. NULL means "not specified".
 ## Schema version 3
 Adds to `ranges`: position (UTG to BB), stack_bb, actions_json (actions in display order) and
 metadata_json. AI ranges need generation details, as AI solutions do. NULL position or stack means
-"not specified". Rust commands `list_ranges`, `save_range` (one transaction; only imported ranges
-so far) and `delete_range`; the shape is fixed by `tests/fixtures/range*.json`.
+"not specified". Rust commands `list_ranges`, `save_range`, `update_range` (user-created ranges
+only) and `delete_range`, writes in one transaction; the shape is fixed by
+`tests/fixtures/range*.json`. A locked combo is a `range_hands` row with `locked = 1`, which may
+have no frequencies; `locks` is left out when nothing is locked.
 
 ## Library queries
 Rust commands `list_solutions`, `set_solution_favorite`, `load_sample_solutions` and

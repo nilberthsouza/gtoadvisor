@@ -9,19 +9,23 @@ interface Props {
   open: boolean;
   ranges: RangeClient;
   onLoad: (range: LoadedStrategy) => void;
+  onDelete: (id: string) => void;
   onClose: () => void;
 }
 
-export function LoadDialog({ open, ranges, onLoad, onClose }: Props) {
+export function LoadDialog({ open, ranges, onLoad, onDelete, onClose }: Props) {
   return (
     <Dialog open={open} title="Load range" onClose={onClose}>
-      {open && <LoadForm ranges={ranges} onLoad={onLoad} />}
+      {open && <LoadForm ranges={ranges} onLoad={onLoad} onDelete={onDelete} />}
     </Dialog>
   );
 }
 
 /** Mounted only while open, so each opening reads the saved ranges again. */
-function LoadForm({ ranges, onLoad }: Pick<Props, "ranges" | "onLoad">) {
+type FormProps = Pick<Props, "ranges" | "onLoad" | "onDelete">;
+
+function LoadForm({ ranges, onLoad, onDelete }: FormProps) {
+  const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState<LoadedStrategy[] | null>(null);
   const [chosen, setChosen] = useState("");
   const [problem, setProblem] = useState("");
@@ -45,6 +49,20 @@ function LoadForm({ ranges, onLoad }: Pick<Props, "ranges" | "onLoad">) {
     };
   }, [ranges]);
 
+  const remove = async (id: string) => {
+    try {
+      await ranges.remove(id);
+    } catch (reason) {
+      setProblem(`Could not delete: ${String(reason)}`);
+      return;
+    }
+    const left = (saved ?? []).filter((range) => range.id !== id);
+    setSaved(left);
+    setChosen(left[0]?.id ?? "");
+    setConfirming(false);
+    onDelete(id);
+  };
+
   if (saved === null) return <p role="status">Loading saved ranges…</p>;
   const range = saved.find(({ id }) => id === chosen);
   return (
@@ -62,15 +80,29 @@ function LoadForm({ ranges, onLoad }: Pick<Props, "ranges" | "onLoad">) {
             label="Saved range"
             options={saved.map(({ id, name }) => ({ value: id, label: name }))}
             value={chosen}
-            onChange={(event) => setChosen(event.target.value)}
+            onChange={(event) => {
+              setChosen(event.target.value);
+              setConfirming(false);
+            }}
           />
           <p className="muted">
-            Loading replaces the range being built. Saving it afterwards makes a new custom
-            strategy.
+            Loading replaces the range being built. A range you built can be saved over; an
+            imported one is saved as a new custom strategy.
           </p>
           <Button variant="primary" disabled={!range} onClick={() => range && onLoad(range)}>
             Load
           </Button>
+          {confirming && range ? (
+            <>
+              <p>{`Delete ${range.name}? This cannot be undone.`}</p>
+              <Button onClick={() => void remove(range.id)}>Confirm delete</Button>
+              <Button onClick={() => setConfirming(false)}>Keep it</Button>
+            </>
+          ) : (
+            <Button disabled={!range} onClick={() => setConfirming(true)}>
+              Delete
+            </Button>
+          )}
         </>
       )}
     </>

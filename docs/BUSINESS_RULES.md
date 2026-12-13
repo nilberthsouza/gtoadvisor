@@ -53,6 +53,10 @@ Feature-specific rules are added by each milestone.
 - Preflop categories (ours, the reference lists none): pairs, suited, offsuit, broadway (both cards
   T or higher, pairs included), aces (at least one), suited connectors (AKs to 32s).
 - The suit filter keeps combos whose two cards are both of the chosen suits; no suit means all.
+- There is no normalise tool: every way in (painting, import, load) goes through a mix that adds
+  up to 100% or is rejected, so there is nothing left to rescale.
+- An action used by a locked combo cannot be removed or resized.
+- Only user-created ranges can be overwritten; an imported one keeps what was imported.
 
 ## Training (M06), confirmed by the owner on 2026-12-10
 - The reference score of a decision is `min(1, f[chosen] / max(f))` over the hero combo's frequencies

@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use rusqlite::{params, types::Type};
+use rusqlite::{params, types::Type, Connection};
 use serde::{Deserialize, Serialize};
 
 use crate::database::{Database, DatabaseError};
@@ -37,6 +37,9 @@ pub struct NewRange {
     pub stack_bb: Option<f64>,
     pub actions: Vec<RangeAction>,
     pub hands: Hands,
+    /// Combos the builder must not change.
+    #[serde(default)]
+    pub locks: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -50,6 +53,8 @@ pub struct StoredRange {
     pub stack_bb: Option<f64>,
     pub actions: Vec<RangeAction>,
     pub hands: Hands,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub locks: Vec<String>,
 }
 
 impl Database {
@@ -74,13 +79,20 @@ impl Database {
                         rusqlite::Error::FromSqlConversionFailure(6, Type::Text, Box::new(e))
                     })?,
                     hands: Hands::new(),
+                    locks: Vec::new(),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
 
         let mut frequencies = connection
             .prepare("SELECT hand, action, frequency FROM range_actions WHERE range_id = ?1")?;
+        let mut locks = connection.prepare(
+            "SELECT hand FROM range_hands WHERE range_id = ?1 AND locked = 1 ORDER BY hand",
+        )?;
         for range in &mut ranges {
+            range.locks = locks
+                .query_map([&range.id], |row| row.get(0))?
+                .collect::<Result<_, _>>()?;
             let mut rows = frequencies.query([&range.id])?;
             while let Some(row) = rows.next()? {
                 range
@@ -121,20 +133,33 @@ impl Database {
                 actions
             ],
         )?;
-        {
-            let mut hand_row =
-                transaction.prepare("INSERT INTO range_hands (range_id, hand) VALUES (?1, ?2)")?;
-            let mut action_row = transaction.prepare(
-                "INSERT INTO range_actions (range_id, hand, action, frequency)
-                 VALUES (?1, ?2, ?3, ?4)",
-            )?;
-            for (hand, frequencies) in &range.hands {
-                hand_row.execute(params![range.id, hand])?;
-                for (action, frequency) in frequencies {
-                    action_row.execute(params![range.id, hand, action, frequency])?;
-                }
-            }
+        insert_rows(&transaction, range)?;
+        transaction.commit()?;
+        Ok(())
+    }
+
+    /// Replaces a range the user built, all or nothing. Imported ranges keep what was imported.
+    pub fn update_range(&self, range: &NewRange) -> Result<(), DatabaseError> {
+        let actions = serde_json::to_string(&range.actions).expect("actions serialize");
+        let transaction = self.connection().unchecked_transaction()?;
+        let updated = transaction.execute(
+            "UPDATE ranges SET name = ?2, position = ?3, stack_bb = ?4, actions_json = ?5,
+                 updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+             WHERE id = ?1 AND origin = 'user_created'",
+            params![
+                range.id,
+                range.name,
+                range.position,
+                range.stack_bb,
+                actions
+            ],
+        )?;
+        if updated == 0 {
+            return Err(DatabaseError::Sqlite(rusqlite::Error::QueryReturnedNoRows));
         }
+        // The frequencies go with their hands (ON DELETE CASCADE).
+        transaction.execute("DELETE FROM range_hands WHERE range_id = ?1", [&range.id])?;
+        insert_rows(&transaction, range)?;
         transaction.commit()?;
         Ok(())
     }
@@ -145,4 +170,27 @@ impl Database {
             .execute("DELETE FROM ranges WHERE id = ?1", [id])?;
         Ok(())
     }
+}
+
+/// A lock is a flag on the combo's row, which may hold no frequencies.
+fn insert_rows(connection: &Connection, range: &NewRange) -> rusqlite::Result<()> {
+    let mut hand_row =
+        connection.prepare("INSERT INTO range_hands (range_id, hand) VALUES (?1, ?2)")?;
+    let mut action_row = connection.prepare(
+        "INSERT INTO range_actions (range_id, hand, action, frequency) VALUES (?1, ?2, ?3, ?4)",
+    )?;
+    for (hand, frequencies) in &range.hands {
+        hand_row.execute(params![range.id, hand])?;
+        for (action, frequency) in frequencies {
+            action_row.execute(params![range.id, hand, action, frequency])?;
+        }
+    }
+    let mut lock_row = connection.prepare(
+        "INSERT INTO range_hands (range_id, hand, locked) VALUES (?1, ?2, 1)
+         ON CONFLICT (range_id, hand) DO UPDATE SET locked = 1",
+    )?;
+    for combo in &range.locks {
+        lock_row.execute(params![range.id, combo])?;
+    }
+    Ok(())
 }

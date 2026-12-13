@@ -78,9 +78,19 @@ to its combos (only the chosen suits); Delete erases the focused hand. The matri
 detail are those of the viewer. A locked hand has a solid frame and a lock, a partly locked one a
 dashed frame; the cell label says "locked" or "partly locked". Every edit is announced in a status
 line ("Painted 6 combos with Raise 2.5 bb", "Nothing changed" when all aimed combos are locked or
-already so). Ctrl+Z undoes, Ctrl+Shift+Z redoes, Ctrl+X asks before clearing (locks stay). The
-action set is fixed (Fold, Call, Raise 2.5 bb) until sizes are editable; the brush paints 100% of
-one action. Saving and evaluation come with later slices.
+already so). Ctrl+Z undoes, Ctrl+Shift+Z redoes, Ctrl+X asks before clearing (locks stay).
+
+Actions: "Frequency" and "Rest goes to" set a two-action mix. "New action" (raise, bet, call,
+check, all-in, fold) with "Size (bb)" for bet and raise adds one; "Resize" and "Remove" act on the
+brush's action. A removed action's share goes to fold, or to the first other action. Both are
+refused while a locked combo uses the action.
+
+Saved ranges: a range the user built can be saved over ("Save changes", which also renames) or
+saved as new; locks are saved with it. The load dialog deletes a saved range after confirmation.
+
+Evaluate compares with a chosen reference and warns when position or stack differ or are missing on
+one side. "Range statistics" shows each action's share of all 1326 combos and the combos with data
+per category. "Opponent view" shows a provided or saved range, read-only, under the builder.
 
 ## Solution library
 Filters in a sidebar (side by side below 1200 px), results with name and provenance in the same

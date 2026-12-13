@@ -7,10 +7,16 @@ import { actionLabel, percent, sortActions } from "./actions";
 const SUIT_SYMBOLS: Record<string, string> = { s: "♠", h: "♥", d: "♦", c: "♣" };
 const withSymbols = (combo: Combo) => combo.replace(/[shdc]/g, (suit) => SUIT_SYMBOLS[suit]!);
 
-export function HandDetail({ strategy, hand }: { strategy: Strategy; hand: HandClass | null }) {
+interface Props {
+  strategy: Strategy;
+  hand: HandClass | null;
+  title?: string;
+}
+
+export function HandDetail({ strategy, hand, title = "Hand detail" }: Props) {
   if (!hand) {
     return (
-      <Panel title="Hand detail">
+      <Panel title={title}>
         <p className="muted">Select a hand in the matrix.</p>
       </Panel>
     );
@@ -18,7 +24,7 @@ export function HandDetail({ strategy, hand }: { strategy: Strategy; hand: HandC
   const summary = summarizeHand(strategy, hand);
 
   return (
-    <Panel title="Hand detail">
+    <Panel title={title}>
       <p aria-live="polite">
         <strong>{hand}</strong> · {summary.combos} combos
         {summary.known < summary.combos && `, ${summary.known} with data`}
