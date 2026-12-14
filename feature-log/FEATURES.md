@@ -372,3 +372,15 @@
 - Known limitations: rectangle only (no free-form path); touch drag untested; screen reader pass pending
 - Next dependency: issues 6 and 7
 
+
+## [2026-12-13] M04: builder leftovers (issues 1, 3, 4, 5, 6, 7)
+- Repository: gtoadvisor
+- Milestone: M04
+- Status: PARTIAL (code done; Rust not compiled here; owner checks 8, 9, 32 open)
+- Description: add, resize and remove actions; choose where the rest of a mix goes; save over, rename and delete saved ranges; locks are saved; position and stack warning in evaluation; statistics panel; read-only opponent view. Normalise documented as unnecessary (issue 3).
+- Files changed: src/features/range-builder/*, src/features/range-viewer/{RangeMatrix,RangeSummary,HandDetail}.tsx, src/core/ranges/{editor,spot}.ts, src/database/ranges.ts, src/services/strategy-provider.ts, src-tauri/src/{ranges,lib}.rs, docs
+- Tests created: tests/unit/range-leftovers.test.ts, tests/acceptance/range-builder-leftovers.test.tsx, 2 Rust tests in src-tauri/tests/ranges.rs
+- Tests executed: eslint, tsc, vitest (400 passed), vite build, cargo fmt --check
+- Acceptance criteria: each action edit is one undo step; locked combos hold; imported ranges are never overwritten
+- Known limitations: the reference cannot come from the Solutions library, which stores no ranges (issue 6); cargo test and the desktop app not run
+- Next dependency: owner runs `npm run test:rust` and the desktop checks

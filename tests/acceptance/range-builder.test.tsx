@@ -447,10 +447,10 @@ describe("Slice 3b: frequencies, sizes and loading", () => {
   it("adds a raise size that becomes a brush and keeps painted hands valid", () => {
     open();
     fireEvent.click(cell("AA"));
-    fireEvent.change(screen.getByRole("textbox", { name: "New raise size (bb)" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: "Size (bb)" }), {
       target: { value: "6" },
     });
-    fireEvent.click(button("Add raise size"));
+    fireEvent.click(button("Add action"));
     expect(status$()).toHaveTextContent("Added Raise 6 bb");
     fireEvent.click(radio("Raise 6 bb"));
     fireEvent.click(cell("KK"));
@@ -463,12 +463,12 @@ describe("Slice 3b: frequencies, sizes and loading", () => {
 
   it("refuses a repeated or invalid size", () => {
     open();
-    const size = screen.getByRole("textbox", { name: "New raise size (bb)" });
+    const size = screen.getByRole("textbox", { name: "Size (bb)" });
     fireEvent.change(size, { target: { value: "2.5" } });
-    fireEvent.click(button("Add raise size"));
+    fireEvent.click(button("Add action"));
     expect(status$()).toHaveTextContent("already exists");
     fireEvent.change(size, { target: { value: "abc" } });
-    fireEvent.click(button("Add raise size"));
+    fireEvent.click(button("Add action"));
     expect(status$()).toHaveTextContent("positive number");
   });
 

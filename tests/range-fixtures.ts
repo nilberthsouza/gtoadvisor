@@ -9,6 +9,9 @@ export function memoryRanges(): RangeClient {
     save: async (range) => {
       saved = [...saved, range];
     },
+    update: async (range) => {
+      saved = saved.map((old) => (old.id === range.id ? range : old));
+    },
     remove: async (id) => {
       saved = saved.filter((range) => range.id !== id);
     },

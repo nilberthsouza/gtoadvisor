@@ -30,13 +30,13 @@ const ALL_COMBOS = HAND_CLASSES.flatMap(combosOf);
 const same = (actions: readonly Action[], a?: Frequencies, b?: Frequencies) =>
   a === undefined || b === undefined ? a === b : actions.every(({ id }) => a[id] === b[id]);
 
-export function draftFrom(strategy: Strategy): Draft {
+export function draftFrom(strategy: Strategy, locks: readonly Combo[] = []): Draft {
   const combos: Partial<Record<Combo, Frequencies>> = {};
   for (const combo of ALL_COMBOS) {
     const frequencies = frequenciesFor(strategy, combo);
     if (frequencies) combos[combo] = frequencies;
   }
-  return { actions: strategy.actions, combos, locked: new Set() };
+  return { actions: strategy.actions, combos, locked: new Set(locks) };
 }
 
 /** A class gets one entry when its combos agree; otherwise each combo gets its own. */
@@ -120,6 +120,56 @@ export function addAction(history: History, action: Action): History {
   });
 }
 
+/** Locked combos must keep their meaning, so an action they take cannot be removed or resized. */
+export const lockedUses = ({ combos, locked }: Draft, id: string) =>
+  [...locked].some((combo) => (combos[combo]?.[id] ?? 0) > 0);
+
+/** Rewrites every painted combo's frequencies. */
+const mapCombos = (draft: Draft, change: (frequencies: Frequencies) => Frequencies) =>
+  Object.fromEntries(
+    Object.entries(draft.combos).map(([combo, frequencies]) => [combo, change(frequencies!)]),
+  );
+
+/** The removed share goes to fold, or to the first other action. The last action stays. */
+export function removeAction(history: History, id: string): History {
+  const { present } = history;
+  const actions = present.actions.filter((action) => action.id !== id);
+  if (actions.length === 0 || actions.length === present.actions.length) return history;
+  if (lockedUses(present, id)) return history;
+  const heir = (actions.find(({ kind }) => kind === "fold") ?? actions[0]!).id;
+  const combos = mapCombos(present, ({ [id]: share = 0, ...rest }) => ({
+    ...rest,
+    [heir]: (rest[heir] ?? 0) + share,
+  }));
+  return commit(history, { ...present, actions, combos });
+}
+
+export const sameAction = (a: Omit<Action, "id">, b: Omit<Action, "id">) =>
+  a.kind === b.kind && a.sizeBb === b.sizeBb;
+
+/** An id for a new action, unused among `actions`. */
+export function actionId(actions: readonly Action[], { kind, sizeBb }: Omit<Action, "id">): string {
+  let id = `${kind}${sizeBb ?? ""}`;
+  while (actions.some((action) => action.id === id)) id += "+";
+  return id;
+}
+
+/** Changes an action's size and keeps its frequencies. A size already offered changes nothing. */
+export function resizeAction(history: History, id: string, sizeBb: number): History {
+  const { present } = history;
+  const old = present.actions.find((action) => action.id === id);
+  if (!old || lockedUses(present, id)) return history;
+  const resized = { kind: old.kind, sizeBb };
+  if (present.actions.some((action) => sameAction(action, resized))) return history;
+  const next = { id: actionId(present.actions, resized), ...resized };
+  const actions = present.actions.map((action) => (action.id === id ? next : action));
+  const combos = mapCombos(present, ({ [id]: share = 0, ...rest }) => ({
+    ...rest,
+    [next.id]: share,
+  }));
+  return commit(history, { ...present, actions, combos });
+}
+
 export const clearAll = (history: History): History => paint(history, ALL_COMBOS, null);
 
 /**
@@ -189,3 +239,24 @@ export function withSuits(
   const chosen: readonly string[] = suits;
   return combos.filter((combo) => chosen.includes(combo[1]!) && chosen.includes(combo[3]!));
 }
+
+export const CATEGORY_NAMES: Record<Category, string> = {
+  pairs: "Pairs",
+  suited: "Suited",
+  offsuit: "Offsuit",
+  broadway: "Broadway",
+  aces: "Aces",
+  suitedConnectors: "Suited connectors",
+};
+
+/** Combos with data per category. Categories overlap, so the rows do not add up to 1326. */
+export const categoryStats = ({ combos }: Draft) =>
+  (Object.keys(CATEGORY_NAMES) as Category[]).map((category) => {
+    const members = categoryCombos(category);
+    return {
+      category,
+      name: CATEGORY_NAMES[category],
+      known: members.filter((combo) => combos[combo]).length,
+      total: members.length,
+    };
+  });

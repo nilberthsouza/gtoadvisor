@@ -1,5 +1,6 @@
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { POSITIONS, type Position } from "../core/ranges/spot";
+import { isCombo } from "../core/ranges/hands";
 import { parseStrategy } from "../core/ranges/strategy";
 import { isLegalPair, type Classification, type Origin } from "../core/solutions/provenance";
 import type { LoadedStrategy } from "../services/strategy-provider";
@@ -16,6 +17,8 @@ interface StoredRange {
   stackBb: number | null;
   actions: unknown;
   hands: unknown;
+  /** Left out when nothing is locked. */
+  locks?: unknown;
 }
 
 function isStoredRange(value: unknown): value is StoredRange {
@@ -36,7 +39,15 @@ export interface RangeClient {
   /** `problems` names the stored ranges left out because their data is invalid. */
   list: () => Promise<{ strategies: LoadedStrategy[]; problems: string[] }>;
   save: (range: LoadedStrategy) => Promise<void>;
+  /** Overwrites a range the user built; the backend refuses other origins. */
+  update: (range: LoadedStrategy) => Promise<void>;
   remove: (id: string) => Promise<void>;
+}
+
+function toStored({ id, name, position, stackBb, strategy, provenance, locks }: LoadedStrategy) {
+  const { actions, hands } = strategy;
+  const range = { id, name, origin: provenance.origin, position, stackBb, actions, hands };
+  return locks?.length ? { ...range, locks } : range;
 }
 
 export function createRangeClient(invoke: Invoke = tauriInvoke): RangeClient {
@@ -48,10 +59,13 @@ export function createRangeClient(invoke: Invoke = tauriInvoke): RangeClient {
       }
       const strategies: LoadedStrategy[] = [];
       const problems: string[] = [];
-      for (const { id, name, position, stackBb, origin, classification, ...data } of result) {
+      for (const stored of result) {
+        const { id, name, position, stackBb, origin, classification, locks = [], ...data } = stored;
         const parsed = parseStrategy(data);
-        if (!parsed.ok) {
-          problems.push(`Saved range ${name} was left out: ${parsed.errors[0]}`);
+        const locked = Array.isArray(locks) && locks.every((c) => isCombo(String(c)));
+        if (!parsed.ok || !locked) {
+          const reason = parsed.ok ? "unknown locked combo" : parsed.errors[0];
+          problems.push(`Saved range ${name} was left out: ${reason}`);
           continue;
         }
         strategies.push({
@@ -60,6 +74,7 @@ export function createRangeClient(invoke: Invoke = tauriInvoke): RangeClient {
           position,
           stackBb,
           strategy: parsed.strategy,
+          ...(Array.isArray(locks) && locks.length > 0 && { locks: locks as string[] }),
           provenance: {
             origin,
             classification,
@@ -72,12 +87,12 @@ export function createRangeClient(invoke: Invoke = tauriInvoke): RangeClient {
       return { strategies, problems };
     },
 
-    async save({ id, name, position, stackBb, strategy, provenance }) {
-      const { actions, hands } = strategy;
-      const { origin } = provenance;
-      await invoke("save_range", {
-        range: { id, name, origin, position, stackBb, actions, hands },
-      });
+    async save(range) {
+      await invoke("save_range", { range: toStored(range) });
+    },
+
+    async update(range) {
+      await invoke("update_range", { range: toStored(range) });
     },
 
     async remove(id) {

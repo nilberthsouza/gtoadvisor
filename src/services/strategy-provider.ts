@@ -9,6 +9,8 @@ export interface LoadedStrategy extends Spot {
   name: string;
   provenance: Provenance;
   strategy: Strategy;
+  /** Saved ranges only: combos the builder must not change. */
+  locks?: string[];
 }
 
 export interface StrategyProvider {

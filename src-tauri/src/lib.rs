@@ -67,6 +67,11 @@ fn save_range(db: State<'_, AppDatabase>, range: NewRange) -> Result<(), String>
 }
 
 #[tauri::command]
+fn update_range(db: State<'_, AppDatabase>, range: NewRange) -> Result<(), String> {
+    db.run(|db| db.update_range(&range))
+}
+
+#[tauri::command]
 fn delete_range(db: State<'_, AppDatabase>, id: String) -> Result<(), String> {
     db.run(|db| db.delete_range(&id))
 }
@@ -89,6 +94,7 @@ pub fn run() {
             remove_sample_solutions,
             list_ranges,
             save_range,
+            update_range,
             delete_range
         ])
         .run(tauri::generate_context!())

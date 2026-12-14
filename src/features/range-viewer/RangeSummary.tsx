@@ -4,14 +4,19 @@ import { TOTAL_COMBOS } from "../../core/ranges/hands";
 import { summarizeRange, type Strategy } from "../../core/ranges/strategy";
 import { actionLabel, percent, segments, sortActions } from "./actions";
 
-export function RangeSummary({ strategy }: { strategy: Strategy }) {
+interface Props {
+  strategy: Strategy;
+  title?: string;
+}
+
+export function RangeSummary({ strategy, title = "Range summary" }: Props) {
   const range = summarizeRange(strategy);
   const rows = sortActions(strategy.actions).map(
     (action) => range.actions.find((a) => a.action.id === action.id)!,
   );
 
   return (
-    <Panel title="Range summary">
+    <Panel title={title}>
       <Table
         caption="Actions"
         rows={rows}
