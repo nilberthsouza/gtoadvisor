@@ -1,4 +1,5 @@
 pub mod database;
+pub mod engine;
 pub mod ranges;
 pub mod solutions;
 pub mod training;
@@ -104,6 +105,18 @@ fn open_training_session(db: State<'_, AppDatabase>) -> Result<Option<OpenSessio
     db.run(Database::open_training_session)
 }
 
+/// Runs the engine on one request and returns its messages, one per line. Blocking work runs off
+/// the main thread so the window stays responsive.
+#[tauri::command]
+async fn engine_run(request: serde_json::Value) -> Result<Vec<String>, String> {
+    let body = request.to_string();
+    tauri::async_runtime::spawn_blocking(move || {
+        engine::run_engine(&engine::engine_path(), &body).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -127,7 +140,8 @@ pub fn run() {
             start_training_session,
             record_training_decision,
             finish_training_session,
-            open_training_session
+            open_training_session,
+            engine_run
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GTOAdvisor");

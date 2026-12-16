@@ -418,3 +418,14 @@
 - Tests executed: eslint, tsc, vitest (428 passed), cargo fmt --check
 - Known limitations: resume restores the newest hand's last branch only, not earlier branches or the history; sessions are finished only when a new session starts; the history panel and statistics still read localStorage
 - Next dependency: owner runs `npm run test:rust` and a desktop check (play, close, reopen, resume)
+
+## [2026-12-16] M08 slice a: engine client (issue 26)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: PARTIAL (client, validation and mock done; Rust process runner never compiled; no UI yet)
+- Description: contract 1.x schemas copied; every engine line validated; solve and estimate client with progress, batch items and cancel; mock engine; `engine_run` Tauri command spawning the engine process.
+- Files changed: src/engine-client/*, src-tauri/src/{engine,lib}.rs, docs/ENGINE_INTEGRATION.md
+- Tests created: tests/unit/engine-{messages,client,tauri}.test.ts (25), src-tauri/tests/engine.rs (3, not run; one runs the real engine only when GTOADVISOR_ENGINE is set)
+- Tests executed: eslint, tsc, vitest engine suites (25 passed), cargo fmt
+- Known limitations: results are not stored yet; no live progress (engine returns all lines at the end); engine is found by env var or PATH
+- Next dependency: issue 27 solve form; issue 29 persistence and jobs; owner decides how the engine is bundled
