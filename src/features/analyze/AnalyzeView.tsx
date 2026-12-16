@@ -1,0 +1,358 @@
+import { useEffect, useRef, useState } from "react";
+import { Button } from "../../components/Button";
+import { Panel } from "../../components/Panel";
+import { Select } from "../../components/Select";
+import { Stack } from "../../components/Stack";
+import { TextField } from "../../components/TextField";
+import {
+  EngineRunError,
+  isConverged,
+  type EngineClient,
+  type ResultMessage,
+} from "../../engine-client/client";
+import {
+  DEFAULT_FORM,
+  POT_TYPES,
+  POT_TYPE_NAMES,
+  SIZINGS,
+  SIZING_NAMES,
+  buildRequest,
+  formFromPreset,
+  rangeWeights,
+  validateForm,
+  type PotType,
+  type Ranges,
+  type Sizing,
+  type SolveForm,
+} from "../../engine-client/solve-request";
+import type { RangeClient } from "../../database/ranges";
+import type {
+  LoadedStrategy,
+  StrategyProvider,
+} from "../../services/strategy-provider";
+
+type Estimate = Record<string, unknown>;
+
+const num = (value: unknown) => (typeof value === "number" ? value : null);
+const formatMb = (bytes: unknown) =>
+  typeof bytes === "number"
+    ? `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`
+    : "unknown";
+
+function convergenceText(result: ResultMessage): string {
+  const { convergence } = result.metadata;
+  if (result.status === "partial")
+    return "Partial: the run stopped before it finished. Not converged.";
+  switch (convergence.status) {
+    case "converged":
+      return "Converged to the target.";
+    case "not_converged":
+      return "Not converged: the strategy is still exploitable beyond the target.";
+    default:
+      return "Convergence unknown: the engine gave no target to compare with.";
+  }
+}
+
+function ResultSummary({ result }: { result: ResultMessage }) {
+  const { metadata } = result;
+  const exploitability = metadata.convergence.exploitability_percent_pot;
+  return (
+    <Panel title="Result">
+      <p role="status">{convergenceText(result)}</p>
+      <ul>
+        <li>{`Algorithm ${metadata.algorithm} ${metadata.algorithm_version}, ${metadata.iterations} iterations, seed ${metadata.seed}`}</li>
+        {exploitability !== undefined && (
+          <li>{`Exploitability ${exploitability.toFixed(3)}% of the pot`}</li>
+        )}
+        <li>{`${result.strategies.length} decision nodes, ${metadata.computation_time_ms} ms`}</li>
+        <li>
+          {isConverged(result)
+            ? "Marked converged by the engine."
+            : "Not marked converged."}
+        </li>
+      </ul>
+      {result.warnings.map((warning) => (
+        <p key={warning} className="muted">
+          {warning}
+        </p>
+      ))}
+    </Panel>
+  );
+}
+
+export function AnalyzeView({
+  engine,
+  provider,
+  ranges,
+}: {
+  engine: EngineClient;
+  provider: StrategyProvider;
+  ranges: RangeClient;
+}) {
+  const [form, setForm] = useState<SolveForm>(DEFAULT_FORM);
+  const [strategies, setStrategies] = useState<LoadedStrategy[]>([]);
+  const [oopId, setOopId] = useState("");
+  const [ipId, setIpId] = useState("");
+  const [problems, setProblems] = useState<string[]>([]);
+  const [busy, setBusy] = useState<"estimate" | "solve" | null>(null);
+  const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
+  const [result, setResult] = useState<ResultMessage | null>(null);
+  const abort = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    const saved = ranges
+      .list()
+      .catch(() => ({ strategies: [] as LoadedStrategy[] }));
+    Promise.all([provider.load(), saved]).then(
+      ([provided, stored]) =>
+        live && setStrategies([...provided, ...stored.strategies]),
+      (reason: unknown) =>
+        live && setProblems([`Ranges could not be loaded: ${String(reason)}`]),
+    );
+    return () => {
+      live = false;
+    };
+  }, [provider, ranges]);
+
+  const set = (patch: Partial<SolveForm>) =>
+    setForm((current) => ({ ...current, ...patch }));
+  const chosen = (id: string) => strategies.find((s) => s.id === id);
+  const currentRanges = (): Ranges => {
+    const oop = chosen(oopId);
+    const ip = chosen(ipId);
+    return {
+      oop: oop ? rangeWeights(oop.strategy) : {},
+      ip: ip ? rangeWeights(ip.strategy) : {},
+    };
+  };
+
+  const applyPreset = (sizing: Sizing, potType: PotType) => {
+    try {
+      set(formFromPreset(sizing, potType, Number(form.depth)));
+      setProblems([]);
+    } catch (error) {
+      setProblems([error instanceof Error ? error.message : String(error)]);
+    }
+  };
+
+  const run = async (kind: "estimate" | "solve") => {
+    const found = validateForm(form, currentRanges());
+    if (found.length > 0) {
+      setProblems(found);
+      return;
+    }
+    setProblems([]);
+    setBusy(kind);
+    setProgress(null);
+    if (kind === "solve") setResult(null);
+    const controller = new AbortController();
+    abort.current = controller;
+    try {
+      const request = buildRequest(form, currentRanges(), {
+        dryRun: kind === "estimate",
+      });
+      if (kind === "estimate") {
+        setEstimate(
+          await engine.estimate(request, { signal: controller.signal }),
+        );
+      } else {
+        const outcome = await engine.solve(request, {
+          signal: controller.signal,
+          onProgress: ({ iterations_done, iterations_total }) =>
+            setProgress(`${iterations_done} of ${iterations_total} iterations`),
+        });
+        setResult(outcome.results[0] ?? null);
+      }
+    } catch (error) {
+      if (error instanceof EngineRunError && error.code === "CANCELLED") {
+        setProblems(["The run was cancelled."]);
+      } else {
+        const text = error instanceof Error ? error.message : String(error);
+        setProblems([
+          error instanceof EngineRunError ? `${error.code}: ${text}` : text,
+        ]);
+      }
+    } finally {
+      setBusy(null);
+      abort.current = null;
+    }
+  };
+
+  const rangeOptions = [
+    { value: "", label: "Choose a range" },
+    ...strategies.map((s) => ({ value: s.id, label: s.name })),
+  ];
+
+  return (
+    <Stack>
+      <Panel title="Spot">
+        <div className="toolbar">
+          <Select
+            label="Sizing"
+            value={form.sizing}
+            onChange={(e) => set({ sizing: e.target.value as Sizing })}
+            options={SIZINGS.map((value) => ({
+              value,
+              label: SIZING_NAMES[value],
+            }))}
+          />
+          <Select
+            label="Pot type"
+            value={form.potType}
+            onChange={(e) => set({ potType: e.target.value as PotType })}
+            options={POT_TYPES.map((value) => ({
+              value,
+              label: POT_TYPE_NAMES[value],
+            }))}
+          />
+          <TextField
+            label="Starting depth (bb)"
+            inputMode="decimal"
+            value={form.depth}
+            onChange={(e) => set({ depth: e.target.value })}
+          />
+          <Button onClick={() => applyPreset(form.sizing, form.potType)}>
+            Apply preset
+          </Button>
+        </div>
+        <p className="muted">
+          A preset fills the pot, the stack and the sizes for the button against
+          the big blind. Pot and stack are those at the start of the board's
+          street.
+        </p>
+        <TextField
+          label="Board"
+          hint="Cards separated by spaces, such as As 7d 2c"
+          value={form.board}
+          onChange={(e) => set({ board: e.target.value })}
+        />
+        <div className="toolbar">
+          <TextField
+            label="Pot (bb)"
+            inputMode="decimal"
+            value={form.pot}
+            onChange={(e) => set({ pot: e.target.value })}
+          />
+          <TextField
+            label="Effective stack (bb)"
+            inputMode="decimal"
+            value={form.stack}
+            onChange={(e) => set({ stack: e.target.value })}
+          />
+          <TextField
+            label="Rake (%)"
+            inputMode="decimal"
+            value={form.rake}
+            onChange={(e) => set({ rake: e.target.value })}
+          />
+        </div>
+      </Panel>
+      <Panel title="Bet sizes">
+        <div className="toolbar">
+          <TextField
+            label="Bets (% of pot)"
+            hint="Same on every street, both players"
+            value={form.bets}
+            onChange={(e) => set({ bets: e.target.value })}
+          />
+          <TextField
+            label="Raises (× the bet)"
+            value={form.raises}
+            onChange={(e) => set({ raises: e.target.value })}
+          />
+          <TextField
+            label="Max aggressions"
+            inputMode="numeric"
+            value={form.maxAggressions}
+            onChange={(e) => set({ maxAggressions: e.target.value })}
+          />
+        </div>
+      </Panel>
+      <Panel title="Ranges">
+        <div className="toolbar">
+          <Select
+            label="OOP range (BB)"
+            value={oopId}
+            onChange={(e) => setOopId(e.target.value)}
+            options={rangeOptions}
+          />
+          <Select
+            label="IP range (BTN)"
+            value={ipId}
+            onChange={(e) => setIpId(e.target.value)}
+            options={rangeOptions}
+          />
+        </div>
+        <p className="muted">
+          A hand's weight is how often its range does not fold it.
+        </p>
+      </Panel>
+      <Panel title="Run">
+        <div className="toolbar">
+          <TextField
+            label="Iterations"
+            inputMode="numeric"
+            value={form.iterations}
+            onChange={(e) => set({ iterations: e.target.value })}
+          />
+          <TextField
+            label="Seed"
+            inputMode="numeric"
+            value={form.seed}
+            onChange={(e) => set({ seed: e.target.value })}
+          />
+          <TextField
+            label="Target exploitability (% of pot)"
+            value={form.target}
+            onChange={(e) => set({ target: e.target.value })}
+          />
+          <TextField
+            label="Memory budget (MB)"
+            inputMode="numeric"
+            value={form.memoryMb}
+            onChange={(e) => set({ memoryMb: e.target.value })}
+          />
+        </div>
+        <div className="toolbar">
+          <Button disabled={busy !== null} onClick={() => void run("estimate")}>
+            Estimate size
+          </Button>
+          <Button disabled={busy !== null} onClick={() => void run("solve")}>
+            Solve
+          </Button>
+          {busy && (
+            <Button onClick={() => abort.current?.abort()}>Cancel</Button>
+          )}
+        </div>
+        {busy && (
+          <p role="status">
+            {progress ?? (busy === "solve" ? "Solving…" : "Estimating…")}
+          </p>
+        )}
+      </Panel>
+      {problems.length > 0 && (
+        <div role="alert" className="alert">
+          {problems.map((problem) => (
+            <p key={problem}>{problem}</p>
+          ))}
+        </div>
+      )}
+      {estimate && (
+        <Panel title="Size estimate">
+          <ul>
+            <li>{`${num(estimate.nodes) ?? "?"} nodes, ${num(estimate.decision_nodes) ?? "?"} decision nodes`}</li>
+            <li>{`${num(estimate.information_sets) ?? "?"} information sets`}</li>
+            <li>{`Memory ${formatMb(estimate.memory_bytes)}`}</li>
+          </ul>
+        </Panel>
+      )}
+      {result && <ResultSummary result={result} />}
+      <p className="muted">
+        Results are not saved yet. A finished run is not a converged solution
+        unless the engine says so.
+      </p>
+    </Stack>
+  );
+}

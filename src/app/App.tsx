@@ -5,6 +5,9 @@ import { Stack } from "../components/Stack";
 import { Tooltip } from "../components/Tooltip";
 import type { DatabaseStatus } from "../database/client";
 import { rangeClient, type RangeClient } from "../database/ranges";
+import { engineClient } from "../engine-client";
+import type { EngineClient } from "../engine-client/client";
+import { AnalyzeView } from "../features/analyze/AnalyzeView";
 import { trainingClient, type TrainingClient } from "../database/training";
 import { solutionClient, type SolutionClient } from "../database/solutions";
 import { RangeBuilder } from "../features/range-builder/RangeBuilder";
@@ -26,6 +29,7 @@ interface Props {
   strategies?: StrategyProvider;
   ranges?: RangeClient;
   training?: TrainingClient;
+  engine?: EngineClient;
   /** Fixes the dealing of the trainer, for tests. */
   trainerSeed?: number;
 }
@@ -36,6 +40,7 @@ export function App({
   strategies = sampleProvider,
   ranges = rangeClient,
   training = trainingClient,
+  engine = engineClient,
   trainerSeed,
 }: Props) {
   const [singleKeys, setSingleKeys] = useSingleKeyPreference();
@@ -47,6 +52,7 @@ export function App({
         strategies={strategies}
         ranges={ranges}
         training={training}
+        engine={engine}
         trainerSeed={trainerSeed}
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
@@ -60,6 +66,7 @@ interface ShellProps extends Props {
   strategies: StrategyProvider;
   ranges: RangeClient;
   training: TrainingClient;
+  engine: EngineClient;
   singleKeys: boolean;
   onSingleKeysChange: (enabled: boolean) => void;
 }
@@ -70,6 +77,7 @@ function Shell({
   strategies,
   ranges,
   training,
+  engine,
   trainerSeed,
   singleKeys,
   onSingleKeysChange,
@@ -145,6 +153,12 @@ function Shell({
             <RangeViewer provider={strategies} ranges={ranges} />
           ) : section === "Practice" ? (
             <PracticeView seed={trainerSeed} training={training} />
+          ) : section === "Analyze" ? (
+            <AnalyzeView
+              engine={engine}
+              provider={strategies}
+              ranges={ranges}
+            />
           ) : section === "Range Builder" ? (
             <RangeBuilder ranges={ranges} strategies={strategies} />
           ) : section === "Solutions" ? (

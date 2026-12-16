@@ -429,3 +429,14 @@
 - Tests executed: eslint, tsc, vitest engine suites (25 passed), cargo fmt
 - Known limitations: results are not stored yet; no live progress (engine returns all lines at the end); engine is found by env var or PATH
 - Next dependency: issue 27 solve form; issue 29 persistence and jobs; owner decides how the engine is bundled
+
+## [2026-12-16] M08 slice b: postflop solve form (issue 27)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: PARTIAL (form, estimate and run done; results not saved, no jobs; depends on the Rust runner the owner compiles)
+- Description: the Analyze section builds a postflop solve request: presets (small, standard, large, geometric × SRP, 3-bet, 4-bet, mirroring the engine), board, pot, stack, rake, bet and raise sizes, max aggressions, ranges chosen from the built-in and saved ones (weight = how often the hand does not fold), iterations, seed, target exploitability and memory budget. "Estimate size" runs the dry run and shows nodes and memory; "Solve" shows progress, cancel, and a result summary that never calls a run converged unless the engine says so.
+- Files changed: src/engine-client/{solve-request,index}.ts, src/features/analyze/AnalyzeView.tsx, src/app/App.tsx
+- Tests created: tests/unit/solve-request.test.ts (17), tests/acceptance/analyze-solve.test.tsx (8, with axe)
+- Tests executed: eslint, tsc, vitest (478 passed)
+- Known limitations: one size set for every street and both players; BTN vs BB only; the result is shown, not stored or inspectable by node (issue 29, 30); the engine only runs in the desktop app and needs GTOADVISOR_ENGINE or the PATH
+- Next dependency: issue 29 (store results with job, algorithm, version, seed, iterations; history)

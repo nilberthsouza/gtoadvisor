@@ -23,5 +23,6 @@ Rules for this side:
 - `tauri.ts` and `src-tauri/src/engine.rs`: the command `engine_run` starts the engine process
   (`GTOADVISOR_ENGINE`, else `gtoadvisor-engine` on the PATH), writes the request to stdin and
   returns stdout lines. Not streamed, matching the engine until jobs (engine M09).
-- Not done yet: the solve form (issue 27), jobs, progress while running, cancel and history with
+- `solve-request.ts` and the Analyze section (issue 27): the form builds the request, estimates and solves.
+- Not done yet: jobs, progress while running, cancel and history with
   persisted results (issue 29), comparison (issue 30), bundling the engine as a sidecar.
