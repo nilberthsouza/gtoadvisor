@@ -384,3 +384,15 @@
 - Acceptance criteria: each action edit is one undo step; locked combos hold; imported ranges are never overwritten
 - Known limitations: the reference cannot come from the Solutions library, which stores no ranges (issue 6); cargo test and the desktop app not run
 - Next dependency: owner runs `npm run test:rust` and the desktop checks
+
+## [2026-12-16] M06: showdown evaluator and pot settlement (issue 14)
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: COMPLETE
+- Description: 5 to 7 card hand evaluator (categories, kickers, wheel, best five of seven), showdown settlement with exact split pots in bb (no odd chips), used by the hand terminal and shown in the practice result line. No EV is derived (BR-6).
+- Files changed: src/core/training/showdown.ts (new), src/core/training/hand.ts (showdownOf), src/features/training/PracticeView.tsx
+- Tests created: tests/unit/training/showdown.test.ts (16)
+- Tests executed: eslint, tsc, vitest training suites (95 passed)
+- Acceptance criteria: higher category wins, kickers decide, equal hands split the pot, chips are conserved
+- Known limitations: side pots do not exist heads-up with equal stacks committed; pot is split in fractional bb
+- Next dependency: issue 18 (SQLite persistence, Rust tests the owner runs), issue 19/20 shortcuts

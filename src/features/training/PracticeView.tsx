@@ -6,12 +6,19 @@ import {
   branchAt,
   heroActed,
   heroOptions,
+  showdownOf,
   startHand,
   summarize,
   type Hand,
 } from "../../core/training/hand";
 import { ProvenanceLine } from "../range-viewer/ProvenanceLine";
-import { actionButtonLabel, bb, cardText, describeToken, STREET_NAMES } from "./format";
+import {
+  actionButtonLabel,
+  bb,
+  cardText,
+  describeToken,
+  STREET_NAMES,
+} from "./format";
 import { practiceConfig, SPOT_TITLE } from "./practice-config";
 import { ResultPanel } from "./ResultPanel";
 import { ReviewPanel } from "./ReviewPanel";
@@ -42,7 +49,12 @@ interface Session {
 
 let attempts = 0;
 
-const begin = (id: string, seed: number, rng: Setup["rng"], number: number): Session => ({
+const begin = (
+  id: string,
+  seed: number,
+  rng: Setup["rng"],
+  number: number,
+): Session => ({
   id,
   attempt: ++attempts,
   seed,
@@ -52,7 +64,8 @@ const begin = (id: string, seed: number, rng: Setup["rng"], number: number): Ses
   branches: [],
 });
 
-const newSessionId = () => `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6)}`;
+const newSessionId = () =>
+  `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6)}`;
 const randomSeed = () => Math.floor(Math.random() * 2 ** 31);
 
 /** What happened since the hero last acted, in words. */
@@ -81,7 +94,26 @@ function outcome(hand: Hand): string {
     const folded = hand.state.path.at(-1)?.split(":")[1];
     return folded === "hero" ? "You folded." : "Villain folded.";
   }
-  if (hand.status === "showdown") return "Showdown. The cards are not compared yet.";
+  if (hand.status === "showdown") {
+    const result = showdownOf(hand);
+    if (!result) return "Showdown.";
+    const names: Record<string, string> = {
+      highCard: "high card",
+      pair: "a pair",
+      twoPair: "two pair",
+      threeOfAKind: "three of a kind",
+      straight: "a straight",
+      flush: "a flush",
+      fullHouse: "a full house",
+      fourOfAKind: "four of a kind",
+      straightFlush: "a straight flush",
+    };
+    const held = `You show ${names[result.heroCategory]}, villain shows ${names[result.villainCategory]}.`;
+    if (result.winner === "tie")
+      return `Showdown. ${held} The pot is split, ${bb(result.payout.hero)} bb each.`;
+    const won = result.winner === "hero";
+    return `Showdown. ${held} ${won ? "You win" : "Villain wins"} the ${bb(hand.state.pot)} bb pot.`;
+  }
   return `No reference beyond this point (${STREET_NAMES[hand.state.street].toLowerCase()}).`;
 }
 
@@ -132,7 +164,10 @@ export function PracticeView({ seed }: { seed?: number }) {
   }, [hand, over]);
 
   useEffect(() => {
-    if (reviewing) review.current?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+    if (reviewing)
+      review.current
+        ?.querySelector<HTMLElement>("button:not(:disabled)")
+        ?.focus();
   }, [reviewing]);
 
   const act = (id: string) => {
@@ -159,7 +194,11 @@ export function PracticeView({ seed }: { seed?: number }) {
   const tryAnother = (path: number, decision: number) => {
     moveFocus.current = true;
     setReviewing(false);
-    setSession({ ...session, branches: paths, hand: branchAt(paths[path]!, decision) });
+    setSession({
+      ...session,
+      branches: paths,
+      hand: branchAt(paths[path]!, decision),
+    });
   };
 
   const reference = options?.reference ?? null;
@@ -173,7 +212,11 @@ export function PracticeView({ seed }: { seed?: number }) {
         <Button onClick={() => setSettingUp(true)}>Session setup</Button>
       </div>
       {settingUp && (
-        <SetupPanel setup={setup} onStart={startSession} onCancel={() => setSettingUp(false)} />
+        <SetupPanel
+          setup={setup}
+          onStart={startSession}
+          onCancel={() => setSettingUp(false)}
+        />
       )}
       <Table
         title={SPOT_TITLE}
@@ -209,7 +252,12 @@ export function PracticeView({ seed }: { seed?: number }) {
           )}
         </>
       ) : (
-        <div ref={actions} role="group" aria-label="Your action" className="toolbar">
+        <div
+          ref={actions}
+          role="group"
+          aria-label="Your action"
+          className="toolbar"
+        >
           {options!.actions.map((action) => (
             <Button key={action.id} onClick={() => act(action.id)}>
               {actionButtonLabel(action, hand.state)}
