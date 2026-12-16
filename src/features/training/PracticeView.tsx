@@ -11,6 +11,11 @@ import {
   summarize,
   type Hand,
 } from "../../core/training/hand";
+import {
+  trainingClient,
+  type OpenSession,
+  type TrainingClient,
+} from "../../database/training";
 import { useSingleKeyPreference } from "../../shortcuts/preference";
 import { ProvenanceLine } from "../range-viewer/ProvenanceLine";
 import {
@@ -189,7 +194,30 @@ function usePracticeKeys(
   }, [enabled]);
 }
 
-export function PracticeView({ seed }: { seed?: number }) {
+/** Gives the stored decisions of the newest hand back to the hero, in order, on its last branch. */
+function replay(stored: OpenSession): Session {
+  const { seed, rng } = stored.configuration;
+  const number = Math.max(1, stored.totalHands);
+  const mine = stored.decisions.filter((d) => d.handNumber === number);
+  const branch = Math.max(0, ...mine.map((d) => d.branch));
+  let session = begin(stored.id, seed, rng, number);
+  for (const d of mine.filter((d) => d.branch === branch)) {
+    try {
+      session = { ...session, hand: heroActed(session.hand, d.selectedAction) };
+    } catch {
+      break; // The tree changed since: carry on from where the replay stopped.
+    }
+  }
+  return session;
+}
+
+export function PracticeView({
+  seed,
+  training = trainingClient,
+}: {
+  seed?: number;
+  training?: TrainingClient;
+}) {
   const [setup, setSetup] = useState(loadSetup);
   const [session, setSession] = useState<Session>(() =>
     begin(newSessionId(), setup.seed ?? seed ?? randomSeed(), setup.rng, 1),
@@ -203,6 +231,31 @@ export function PracticeView({ seed }: { seed?: number }) {
   const next = useRef<HTMLButtonElement>(null);
   const review = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [resumable, setResumable] = useState<OpenSession | null>(null);
+  // Writes go one after another, so a decision never reaches the database before its session.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const started = useRef(new Set<string>());
+  const enqueue = (job: () => Promise<void>) => {
+    queue.current = queue.current
+      .then(job)
+      .then(() => setSaveError(null))
+      .catch((error: unknown) =>
+        setSaveError(error instanceof Error ? error.message : String(error)),
+      );
+  };
+
+  // A session left unfinished by a restart can be picked up again.
+  useEffect(() => {
+    let live = true;
+    training
+      .open()
+      .then((stored) => live && setResumable(stored))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [training]);
 
   const { hand } = session;
   const options = heroOptions(hand);
@@ -244,7 +297,51 @@ export function PracticeView({ seed }: { seed?: number }) {
 
   const act = (id: string) => {
     moveFocus.current = true;
-    setSession({ ...session, hand: heroActed(hand, id) });
+    const acted = heroActed(hand, id);
+    const decision = acted.decisions.at(-1)!;
+    const { id: sessionId, seed: sessionSeed, rng, number } = session;
+    const branch = session.branches.length;
+    const sequence = acted.decisions.length - 1;
+    enqueue(async () => {
+      if (!started.current.has(sessionId)) {
+        started.current.add(sessionId);
+        await training.start(sessionId, {
+          seed: sessionSeed,
+          rng,
+          spot: SPOT_TITLE,
+        });
+      }
+      await training.record({
+        id: `${sessionId}:${number}:${branch}:${sequence}`,
+        sessionId,
+        handNumber: number,
+        branch,
+        sequence,
+        hand: decision.combo,
+        position: "BTN",
+        street: decision.street,
+        board: decision.board.join(""),
+        nodePath: decision.path,
+        selectedAction: decision.actionId,
+        referenceStrategy: decision.reference,
+        correctness: decision.category ?? "neutral",
+        score: decision.score,
+        metadata: {
+          pot: decision.pot,
+          stacks: decision.stacks,
+          frequencies: decision.frequencies,
+          actions: decision.actions,
+        },
+      });
+    });
+    setSession({ ...session, hand: acted });
+  };
+  const resume = (stored: OpenSession) => {
+    moveFocus.current = true;
+    started.current.add(stored.id);
+    setResumable(null);
+    setReviewing(false);
+    setSession(replay(stored));
   };
   const restart = (number: number) => {
     moveFocus.current = true;
@@ -252,6 +349,11 @@ export function PracticeView({ seed }: { seed?: number }) {
     setSession(begin(session.id, session.seed, session.rng, number));
   };
   const startSession = (next: Setup) => {
+    if (started.current.has(session.id)) {
+      const finished = session.id;
+      enqueue(() => training.finish(finished));
+    }
+    setResumable(null);
     saveSetup(next);
     setSetup(next);
     moveFocus.current = true;
@@ -294,7 +396,15 @@ export function PracticeView({ seed }: { seed?: number }) {
         <span>{`Seed ${session.seed}`}</span>
         <span>{`Randomness: ${MODE_NAMES[session.rng]}`}</span>
         <Button onClick={() => setSettingUp(true)}>Session setup</Button>
+        {resumable && resumable.id !== session.id && (
+          <Button onClick={() => resume(resumable)}>
+            {`Resume saved session (hand ${Math.max(1, resumable.totalHands)})`}
+          </Button>
+        )}
       </div>
+      {saveError && (
+        <p role="alert">{`The decision was not saved: ${saveError}`}</p>
+      )}
       {settingUp && (
         <SetupPanel
           setup={setup}

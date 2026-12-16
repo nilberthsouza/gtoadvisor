@@ -7,6 +7,7 @@ const MIGRATIONS: &[&str] = &[
     include_str!("../migrations/0001_initial.sql"),
     include_str!("../migrations/0002_solution_attributes.sql"),
     include_str!("../migrations/0003_range_spots.sql"),
+    include_str!("../migrations/0004_training_decisions.sql"),
 ];
 
 pub const SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;

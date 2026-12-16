@@ -407,3 +407,14 @@
 - Tests executed: eslint, tsc, vitest (420 passed)
 - Known limitations: B and R pick the first bet or raise size when several exist; screen reader pass not done
 - Next dependency: issue 18 (SQLite persistence)
+
+## [2026-12-16] M06: training persistence in SQLite (issue 18)
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: PARTIAL (code and tests written; Rust never compiled in a Claude session; owner runs `npm run test:rust`)
+- Description: migration 0004 (hand number, branch, sequence, node path, score on training_decisions; decisions immutable); Rust commands start_training_session, record_training_decision, finish_training_session, open_training_session; TS client; the trainer records every hero decision in order, shows an alert when a write fails, and offers "Resume saved session" which replays the newest hand from the seed and the stored actions. Session configuration snapshot stays immutable (BR-8).
+- Files changed: src-tauri/migrations/0004_training_decisions.sql, src-tauri/src/{training,lib,database}.rs, src/database/training.ts, src/app/App.tsx, src/features/training/PracticeView.tsx
+- Tests created: src-tauri/tests/training.rs (8, not run), tests/unit/training-client.test.ts (4), tests/acceptance/practice-persistence.test.tsx (4)
+- Tests executed: eslint, tsc, vitest (428 passed), cargo fmt --check
+- Known limitations: resume restores the newest hand's last branch only, not earlier branches or the history; sessions are finished only when a new session starts; the history panel and statistics still read localStorage
+- Next dependency: owner runs `npm run test:rust` and a desktop check (play, close, reopen, resume)
