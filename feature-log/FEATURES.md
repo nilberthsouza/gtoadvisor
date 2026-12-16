@@ -396,3 +396,14 @@
 - Acceptance criteria: higher category wins, kickers decide, equal hands split the pot, chips are conserved
 - Known limitations: side pots do not exist heads-up with equal stacks committed; pot is split in fractional bb
 - Next dependency: issue 18 (SQLite persistence, Rust tests the owner runs), issue 19/20 shortcuts
+
+## [2026-12-16] M06: trainer keyboard shortcuts (issue 20, keys part)
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: PARTIAL (keys done; manual screen reader pass noted for the owner)
+- Description: F X C B R A answer the decision, N next hand, Shift+R repeat, Space opens the review; every action button carries aria-keyshortcuts; keys follow the single-key preference and yield to typing and dialogs. A key with no matching action falls through (F still toggles focus mode).
+- Files changed: src/features/training/PracticeView.tsx
+- Tests created: tests/acceptance/practice-keys.test.tsx (4)
+- Tests executed: eslint, tsc, vitest (420 passed)
+- Known limitations: B and R pick the first bet or raise size when several exist; screen reader pass not done
+- Next dependency: issue 18 (SQLite persistence)

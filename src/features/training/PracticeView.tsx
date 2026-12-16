@@ -11,6 +11,7 @@ import {
   summarize,
   type Hand,
 } from "../../core/training/hand";
+import { useSingleKeyPreference } from "../../shortcuts/preference";
 import { ProvenanceLine } from "../range-viewer/ProvenanceLine";
 import {
   actionButtonLabel,
@@ -117,6 +118,77 @@ function outcome(hand: Hand): string {
   return `No reference beyond this point (${STREET_NAMES[hand.state.street].toLowerCase()}).`;
 }
 
+const ACTION_KEYS: Record<string, string> = {
+  fold: "F",
+  check: "X",
+  call: "C",
+  bet: "B",
+  raise: "R",
+  allin: "A",
+};
+
+/**
+ * Single-key play: F X C B R A answer the decision, N deals the next hand, Shift+R repeats it and
+ * Space opens the review. A key with nothing to do is left alone, so F still toggles focus mode
+ * when folding is not an option. Typing and open dialogs keep the keys to themselves.
+ */
+function usePracticeKeys(
+  enabled: boolean,
+  keys: { actions: readonly { id: string; kind: string }[]; over: boolean },
+  run: {
+    act: (id: string) => void;
+    next: () => void;
+    repeat: () => void;
+    review: () => void;
+  },
+) {
+  const latest = useRef({ keys, run });
+  useEffect(() => {
+    latest.current = { keys, run };
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (
+        target?.closest(
+          "input:not([type='checkbox']):not([type='radio']), textarea, select",
+        )
+      )
+        return;
+      if (target?.closest("[role='dialog']")) return;
+      const { keys, run } = latest.current;
+      const key = event.key === " " ? "Space" : event.key.toUpperCase();
+      let handler: (() => void) | undefined;
+      if (keys.over) {
+        if (key === "N" && !event.shiftKey) handler = run.next;
+        else if (key === "R" && event.shiftKey) handler = run.repeat;
+        else if (
+          key === "Space" &&
+          !target?.closest("button, a[href], summary")
+        )
+          handler = run.review;
+      } else if (!event.shiftKey) {
+        const match = keys.actions.find((a) => ACTION_KEYS[a.kind] === key);
+        if (match) handler = () => run.act(match.id);
+      }
+      if (!handler) return;
+      event.preventDefault();
+      handler();
+    };
+    // Capture, so that a key the trainer uses does not also reach the global shortcuts.
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [enabled]);
+}
+
 export function PracticeView({ seed }: { seed?: number }) {
   const [setup, setSetup] = useState(loadSetup);
   const [session, setSession] = useState<Session>(() =>
@@ -201,6 +273,18 @@ export function PracticeView({ seed }: { seed?: number }) {
     });
   };
 
+  const [singleKeys] = useSingleKeyPreference();
+  usePracticeKeys(
+    singleKeys && !settingUp && !reviewing,
+    { actions: options?.actions ?? [], over },
+    {
+      act,
+      next: () => restart(session.number + 1),
+      repeat: () => restart(session.number),
+      review: openReview,
+    },
+  );
+
   const reference = options?.reference ?? null;
 
   return (
@@ -259,7 +343,13 @@ export function PracticeView({ seed }: { seed?: number }) {
           className="toolbar"
         >
           {options!.actions.map((action) => (
-            <Button key={action.id} onClick={() => act(action.id)}>
+            <Button
+              key={action.id}
+              onClick={() => act(action.id)}
+              aria-keyshortcuts={
+                singleKeys ? ACTION_KEYS[action.kind] : undefined
+              }
+            >
               {actionButtonLabel(action, hand.state)}
             </Button>
           ))}
