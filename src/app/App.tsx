@@ -8,6 +8,7 @@ import { rangeClient, type RangeClient } from "../database/ranges";
 import { engineClient } from "../engine-client";
 import type { EngineClient } from "../engine-client/client";
 import { AnalyzeView } from "../features/analyze/AnalyzeView";
+import { solverRunClient, type SolverRunClient } from "../database/solver-runs";
 import { trainingClient, type TrainingClient } from "../database/training";
 import { solutionClient, type SolutionClient } from "../database/solutions";
 import { RangeBuilder } from "../features/range-builder/RangeBuilder";
@@ -30,6 +31,7 @@ interface Props {
   ranges?: RangeClient;
   training?: TrainingClient;
   engine?: EngineClient;
+  solverRuns?: SolverRunClient;
   /** Fixes the dealing of the trainer, for tests. */
   trainerSeed?: number;
 }
@@ -41,6 +43,7 @@ export function App({
   ranges = rangeClient,
   training = trainingClient,
   engine = engineClient,
+  solverRuns = solverRunClient,
   trainerSeed,
 }: Props) {
   const [singleKeys, setSingleKeys] = useSingleKeyPreference();
@@ -53,6 +56,7 @@ export function App({
         ranges={ranges}
         training={training}
         engine={engine}
+        solverRuns={solverRuns}
         trainerSeed={trainerSeed}
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
@@ -67,6 +71,7 @@ interface ShellProps extends Props {
   ranges: RangeClient;
   training: TrainingClient;
   engine: EngineClient;
+  solverRuns: SolverRunClient;
   singleKeys: boolean;
   onSingleKeysChange: (enabled: boolean) => void;
 }
@@ -78,6 +83,7 @@ function Shell({
   ranges,
   training,
   engine,
+  solverRuns,
   trainerSeed,
   singleKeys,
   onSingleKeysChange,
@@ -158,6 +164,7 @@ function Shell({
               engine={engine}
               provider={strategies}
               ranges={ranges}
+              runs={solverRuns}
             />
           ) : section === "Range Builder" ? (
             <RangeBuilder ranges={ranges} strategies={strategies} />

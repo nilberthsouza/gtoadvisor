@@ -2,6 +2,7 @@ pub mod database;
 pub mod engine;
 pub mod ranges;
 pub mod solutions;
+pub mod solver_runs;
 pub mod training;
 
 use std::sync::Mutex;
@@ -9,6 +10,7 @@ use std::sync::Mutex;
 use database::{Database, DatabaseError, DatabaseStatus};
 use ranges::{NewRange, StoredRange};
 use solutions::{SolutionQuery, SolutionSummary};
+use solver_runs::{NewSolverRun, SolverRunSummary, StoredSolverRun};
 use tauri::{Manager, State};
 use training::{NewTrainingSession, OpenSession, TrainingDecision};
 
@@ -105,6 +107,29 @@ fn open_training_session(db: State<'_, AppDatabase>) -> Result<Option<OpenSessio
     db.run(Database::open_training_session)
 }
 
+#[tauri::command]
+fn save_solver_run(db: State<'_, AppDatabase>, run: NewSolverRun) -> Result<(), String> {
+    db.run(|db| db.save_solver_run(&run))
+}
+
+#[tauri::command]
+fn list_solver_runs(db: State<'_, AppDatabase>) -> Result<Vec<SolverRunSummary>, String> {
+    db.run(Database::list_solver_runs)
+}
+
+#[tauri::command]
+fn load_solver_run(
+    db: State<'_, AppDatabase>,
+    solution_id: String,
+) -> Result<Option<StoredSolverRun>, String> {
+    db.run(|db| db.load_solver_run(&solution_id))
+}
+
+#[tauri::command]
+fn delete_solver_run(db: State<'_, AppDatabase>, solution_id: String) -> Result<(), String> {
+    db.run(|db| db.delete_solver_run(&solution_id))
+}
+
 /// Runs the engine on one request and returns its messages, one per line. Blocking work runs off
 /// the main thread so the window stays responsive.
 #[tauri::command]
@@ -141,7 +166,11 @@ pub fn run() {
             record_training_decision,
             finish_training_session,
             open_training_session,
-            engine_run
+            engine_run,
+            save_solver_run,
+            list_solver_runs,
+            load_solver_run,
+            delete_solver_run
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GTOAdvisor");

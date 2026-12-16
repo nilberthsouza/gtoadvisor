@@ -24,5 +24,6 @@ Rules for this side:
   (`GTOADVISOR_ENGINE`, else `gtoadvisor-engine` on the PATH), writes the request to stdin and
   returns stdout lines. Not streamed, matching the engine until jobs (engine M09).
 - `solve-request.ts` and the Analyze section (issue 27): the form builds the request, estimates and solves.
+- Saved runs (issue 29): `src/database/solver-runs.ts` and `src-tauri/src/solver_runs.rs` store the request, result metadata and strategies; mocks are never stored.
 - Not done yet: jobs, progress while running, cancel and history with
   persisted results (issue 29), comparison (issue 30), bundling the engine as a sidecar.

@@ -6,6 +6,8 @@ import type { ConvergenceStatus, ErrorCode } from "./messages";
 
 export interface MockOptions {
   iterations?: number;
+  /** Defaults to "mock", which is never stored as solver output. */
+  algorithm?: string;
   steps?: number;
   convergence?: ConvergenceStatus;
   partial?: boolean;
@@ -39,7 +41,7 @@ export function createMockTransport(
     status: partial ? "partial" : "completed",
     solution_id: `mock-solution${item ? `-${(item as { index: number }).index}` : ""}`,
     metadata: {
-      algorithm: "mock",
+      algorithm: options.algorithm ?? "mock",
       algorithm_version: "0",
       iterations,
       seed: 1,

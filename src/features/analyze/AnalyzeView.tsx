@@ -25,6 +25,10 @@ import {
   type Sizing,
   type SolveForm,
 } from "../../engine-client/solve-request";
+import type {
+  SolverRunClient,
+  SolverRunSummary,
+} from "../../database/solver-runs";
 import type { RangeClient } from "../../database/ranges";
 import type {
   LoadedStrategy,
@@ -80,14 +84,49 @@ function ResultSummary({ result }: { result: ResultMessage }) {
   );
 }
 
+function HistoryPanel({
+  runs,
+  onOpen,
+  onDelete,
+}: {
+  runs: SolverRunSummary[];
+  onOpen: (run: SolverRunSummary) => void;
+  onDelete: (run: SolverRunSummary) => void;
+}) {
+  return (
+    <Panel title="Saved runs">
+      <ul>
+        {runs.map((run) => {
+          const { metadata } = run;
+          const label =
+            run.status === "partial"
+              ? "partial"
+              : run.convergence.replace("_", " ");
+          return (
+            <li key={run.solutionId}>
+              <span>{`${run.name}: ${label}, ${metadata.algorithm} ${metadata.algorithm_version}, ${metadata.iterations} iterations, seed ${metadata.seed}`}</span>{" "}
+              <Button onClick={() => onOpen(run)}>{`Open ${run.name}`}</Button>{" "}
+              <Button
+                onClick={() => onDelete(run)}
+              >{`Delete ${run.name}`}</Button>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
 export function AnalyzeView({
   engine,
   provider,
   ranges,
+  runs,
 }: {
   engine: EngineClient;
   provider: StrategyProvider;
   ranges: RangeClient;
+  runs: SolverRunClient;
 }) {
   const [form, setForm] = useState<SolveForm>(DEFAULT_FORM);
   const [strategies, setStrategies] = useState<LoadedStrategy[]>([]);
@@ -99,6 +138,45 @@ export function AnalyzeView({
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<ResultMessage | null>(null);
   const abort = useRef<AbortController | null>(null);
+  const [history, setHistory] = useState<SolverRunSummary[]>([]);
+  const [saved, setSaved] = useState(false);
+
+  const refresh = () =>
+    runs
+      .list()
+      .then(setHistory, (reason: unknown) =>
+        setProblems([`Saved runs could not be loaded: ${String(reason)}`]),
+      );
+  useEffect(() => {
+    let live = true;
+    runs.list().then(
+      (list) => live && setHistory(list),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [runs]);
+
+  const openRun = async (run: SolverRunSummary) => {
+    const stored = await runs.load(run.solutionId);
+    if (!stored) return;
+    setSaved(true);
+    setResult({
+      schema_version: "1.0",
+      type: "result",
+      job_id: stored.jobId,
+      status: stored.status,
+      solution_id: stored.solutionId,
+      metadata: stored.metadata,
+      strategies: stored.strategies,
+      warnings: stored.warnings,
+    });
+  };
+  const deleteRun = async (run: SolverRunSummary) => {
+    await runs.remove(run.solutionId);
+    await refresh();
+  };
 
   useEffect(() => {
     let live = true;
@@ -163,7 +241,24 @@ export function AnalyzeView({
           onProgress: ({ iterations_done, iterations_total }) =>
             setProgress(`${iterations_done} of ${iterations_total} iterations`),
         });
-        setResult(outcome.results[0] ?? null);
+        const found = outcome.results[0] ?? null;
+        setResult(found);
+        setSaved(false);
+        if (found) {
+          try {
+            await runs.save(
+              request,
+              found,
+              `${form.board.trim()} · ${POT_TYPE_NAMES[form.potType]}`,
+            );
+            setSaved(true);
+            await refresh();
+          } catch (error) {
+            setProblems([
+              `The result was not saved: ${error instanceof Error ? error.message : String(error)}`,
+            ]);
+          }
+        }
       }
     } catch (error) {
       if (error instanceof EngineRunError && error.code === "CANCELLED") {
@@ -349,9 +444,12 @@ export function AnalyzeView({
         </Panel>
       )}
       {result && <ResultSummary result={result} />}
+      {result && saved && <p role="status">Saved to the run history.</p>}
+      {history.length > 0 && (
+        <HistoryPanel runs={history} onOpen={openRun} onDelete={deleteRun} />
+      )}
       <p className="muted">
-        Results are not saved yet. A finished run is not a converged solution
-        unless the engine says so.
+        A finished run is not a converged solution unless the engine says so.
       </p>
     </Stack>
   );

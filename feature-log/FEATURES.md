@@ -440,3 +440,14 @@
 - Tests executed: eslint, tsc, vitest (478 passed)
 - Known limitations: one size set for every street and both players; BTN vs BB only; the result is shown, not stored or inspectable by node (issue 29, 30); the engine only runs in the desktop app and needs GTOADVISOR_ENGINE or the PATH
 - Next dependency: issue 29 (store results with job, algorithm, version, seed, iterations; history)
+
+## [2026-12-16] M08 slice c: store solver runs and history (issue 29, part)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: PARTIAL (storage and history done; Rust never compiled; process management, re-attach and resume wait for engine M09, which does not implement status, pause, resume or cancel yet)
+- Description: migration 0005; a finished run is saved automatically as a solution (local_simulation / solver_output) with its job (request), result metadata (algorithm, version, iterations, seed, time, convergence) and strategies (BR-2, BR-3). Partial stays partial and is never converged; only cfr, cfr_plus and dcfr results are stored (a mock is refused, in the client and in Rust). Saving again replaces the run. The Analyze section lists saved runs, opens one (no engine call) and deletes one; the runs also show in the Solutions library.
+- Files changed: src-tauri/migrations/0005_solver_runs.sql, src-tauri/src/{solver_runs,lib,database}.rs, src/database/solver-runs.ts, src/features/analyze/AnalyzeView.tsx, src/app/App.tsx, src/engine-client/mock.ts
+- Tests created: src-tauri/tests/solver_runs.rs (7, not run), tests/unit/solver-runs-client.test.ts (3), tests/acceptance/analyze-history.test.tsx (6)
+- Tests executed: eslint, tsc, vitest (487 passed), cargo fmt --check
+- Known limitations: strategies are stored in the database (data_path 'embedded'), not in files; cancel only stops waiting for the engine process answer, it does not stop the process; no pause or resume; a cancelled job of a partial run is stored as 'cancelled'
+- Next dependency: engine M09 (jobs, checkpoints) for re-attach, cancel and resume; issue 30 (comparison)
