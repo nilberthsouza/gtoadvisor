@@ -4,6 +4,11 @@ import { Panel } from "../../components/Panel";
 import { Select } from "../../components/Select";
 import { Stack } from "../../components/Stack";
 import { TextField } from "../../components/TextField";
+import { Table } from "../../components/Table";
+import {
+  compareRuns,
+  type RunComparison,
+} from "../../engine-client/compare-runs";
 import {
   EngineRunError,
   isConverged,
@@ -86,10 +91,16 @@ function ResultSummary({ result }: { result: ResultMessage }) {
 
 function HistoryPanel({
   runs,
+  selected,
+  onToggle,
+  onCompare,
   onOpen,
   onDelete,
 }: {
   runs: SolverRunSummary[];
+  selected: string[];
+  onToggle: (run: SolverRunSummary) => void;
+  onCompare: () => void;
   onOpen: (run: SolverRunSummary) => void;
   onDelete: (run: SolverRunSummary) => void;
 }) {
@@ -102,8 +113,16 @@ function HistoryPanel({
             run.status === "partial"
               ? "partial"
               : run.convergence.replace("_", " ");
+          const checked = selected.includes(run.solutionId);
           return (
             <li key={run.solutionId}>
+              <input
+                type="checkbox"
+                aria-label={`Select ${run.name} to compare`}
+                checked={checked}
+                disabled={!checked && selected.length >= 2}
+                onChange={() => onToggle(run)}
+              />{" "}
               <span>{`${run.name}: ${label}, ${metadata.algorithm} ${metadata.algorithm_version}, ${metadata.iterations} iterations, seed ${metadata.seed}`}</span>{" "}
               <Button onClick={() => onOpen(run)}>{`Open ${run.name}`}</Button>{" "}
               <Button
@@ -113,6 +132,82 @@ function HistoryPanel({
           );
         })}
       </ul>
+      <Button disabled={selected.length !== 2} onClick={onCompare}>
+        Compare selected
+      </Button>
+    </Panel>
+  );
+}
+
+const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+
+function ComparisonPanel({
+  names,
+  comparison,
+}: {
+  names: [string, string];
+  comparison: RunComparison;
+}) {
+  const nodes = [...comparison.nodes]
+    .sort((x, y) => (y.variation ?? -1) - (x.variation ?? -1))
+    .slice(0, 50);
+  return (
+    <Panel title="Comparison">
+      <p>{`A: ${names[0]}. B: ${names[1]}.`}</p>
+      {comparison.cautions.length > 0 && (
+        <ul className="alert">
+          {comparison.cautions.map((caution) => (
+            <li key={caution}>{caution}</li>
+          ))}
+        </ul>
+      )}
+      {comparison.differences.length > 0 ? (
+        <Table
+          caption="What differs between the two runs"
+          rowKey={(row) => row.field}
+          rows={comparison.differences}
+          columns={[
+            { header: "Setting", cell: (row) => row.field },
+            { header: "A", cell: (row) => row.a },
+            { header: "B", cell: (row) => row.b },
+          ]}
+        />
+      ) : (
+        <p>The two runs have the same setup.</p>
+      )}
+      <p>
+        {comparison.overallVariation === null
+          ? "No node with the same actions in both runs to compare."
+          : `Strategies differ by ${percent(comparison.overallVariation)} on average over ${comparison.nodes.filter((n) => n.variation !== null).length} nodes (mean over hands of half the summed frequency differences, hands weighted equally).`}
+      </p>
+      {comparison.onlyInA.length + comparison.onlyInB.length > 0 && (
+        <p className="muted">{`Nodes only in A: ${comparison.onlyInA.length}. Only in B: ${comparison.onlyInB.length}.`}</p>
+      )}
+      {nodes.length > 0 && (
+        <Table
+          caption="Nodes in both runs, most different first"
+          rowKey={(row) => row.label}
+          rows={nodes}
+          columns={[
+            { header: "Node", cell: (row) => row.label },
+            { header: "Hands", cell: (row) => row.hands, numeric: true },
+            {
+              header: "Difference",
+              cell: (row) =>
+                row.variation === null
+                  ? "different actions"
+                  : percent(row.variation),
+              numeric: true,
+            },
+            {
+              header: "EV difference (B - A, bb)",
+              cell: (row) =>
+                row.ev ? row.ev.meanDifference.toFixed(3) : "not in both runs",
+              numeric: true,
+            },
+          ]}
+        />
+      )}
     </Panel>
   );
 }
@@ -140,6 +235,26 @@ export function AnalyzeView({
   const abort = useRef<AbortController | null>(null);
   const [history, setHistory] = useState<SolverRunSummary[]>([]);
   const [saved, setSaved] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [comparison, setComparison] = useState<{
+    names: [string, string];
+    result: RunComparison;
+  } | null>(null);
+
+  const toggle = (run: SolverRunSummary) =>
+    setSelected((current) =>
+      current.includes(run.solutionId)
+        ? current.filter((id) => id !== run.solutionId)
+        : [...current, run.solutionId].slice(-2),
+    );
+  const compare = async () => {
+    const [a, b] = await Promise.all(selected.map((id) => runs.load(id)));
+    if (!a || !b) {
+      setProblems(["A selected run could not be loaded."]);
+      return;
+    }
+    setComparison({ names: [a.name, b.name], result: compareRuns(a, b) });
+  };
 
   const refresh = () =>
     runs
@@ -175,6 +290,8 @@ export function AnalyzeView({
   };
   const deleteRun = async (run: SolverRunSummary) => {
     await runs.remove(run.solutionId);
+    setSelected((current) => current.filter((id) => id !== run.solutionId));
+    setComparison(null);
     await refresh();
   };
 
@@ -446,7 +563,20 @@ export function AnalyzeView({
       {result && <ResultSummary result={result} />}
       {result && saved && <p role="status">Saved to the run history.</p>}
       {history.length > 0 && (
-        <HistoryPanel runs={history} onOpen={openRun} onDelete={deleteRun} />
+        <HistoryPanel
+          runs={history}
+          selected={selected}
+          onToggle={toggle}
+          onCompare={() => void compare()}
+          onOpen={openRun}
+          onDelete={deleteRun}
+        />
+      )}
+      {comparison && (
+        <ComparisonPanel
+          names={comparison.names}
+          comparison={comparison.result}
+        />
       )}
       <p className="muted">
         A finished run is not a converged solution unless the engine says so.

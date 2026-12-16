@@ -451,3 +451,14 @@
 - Tests executed: eslint, tsc, vitest (487 passed), cargo fmt --check
 - Known limitations: strategies are stored in the database (data_path 'embedded'), not in files; cancel only stops waiting for the engine process answer, it does not stop the process; no pause or resume; a cancelled job of a partial run is stored as 'cancelled'
 - Next dependency: engine M09 (jobs, checkpoints) for re-attach, cancel and resume; issue 30 (comparison)
+
+## [2026-12-16] M08 slice d: compare saved solver runs (issue 30)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: COMPLETE for what the engine delivers today (strategy and per-action EV by node path; engine issue 35 is closed)
+- Description: pick two saved runs in Analyze and compare them. The panel lists what differs in the setup (board, pot, stack, rake, bet sizes, range sizes, algorithm, iterations, seed), flags partial, not converged and unknown-convergence runs, and compares strategies hand by hand on the nodes both runs reach (mean of half the summed frequency differences, hands weighted equally), with per-action means and the nodes only one run reaches. EV difference (B minus A) appears only where both runs computed EV; otherwise it says so. Nodes with different actions are listed but not given a difference (BR-6).
+- Files changed: src/engine-client/compare-runs.ts, src/features/analyze/AnalyzeView.tsx
+- Tests created: tests/unit/compare-runs.test.ts (9), tests/acceptance/analyze-compare.test.tsx (4, with axe)
+- Tests executed: eslint, tsc, vitest (500 passed)
+- Known limitations: no weighting by range or reach probability, so the figure is a hand-by-hand distance and not an EV loss; the table shows the 50 most different nodes; runs whose EV was not requested (`ev: true`) show no EV; comparison of a run with a mock or heuristic strategy is not offered (only solver runs are stored)
+- Next dependency: none for M08 slice d; engine M09 for jobs
