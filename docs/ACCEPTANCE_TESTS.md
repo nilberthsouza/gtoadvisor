@@ -9,7 +9,7 @@
 | AT-R2-4 | An exported range re-imports with the same weights | M03 | tests/unit/range-text.test.ts |
 | A8-A10 | Paint, lock, undo/redo (AT-R2-1, AT-R2-2) | M04 | tests/acceptance/range-builder.test.tsx + tests/unit/range-editor.test.ts |
 | A11 | Save built ranges | M04 | tests/acceptance/range-builder.test.tsx + tests/unit/built-strategy.test.ts (Rust test written, owner runs it) |
-| A12-A16 | Create, tag, ALL/ANY filter, duplicate, export/import drills | M05 | pending |
+| A12-A16 | Create, tag, ALL/ANY filter, duplicate, export/import drills | M05 | tests/unit/drills.test.ts + tests/acceptance/drills.test.tsx |
 | A17-A18 | Run a session, decisions recorded | M06 | pending |
 | A19 | Inspect statistics | M07 | pending |
 | A20 | Critical workflows keyboard-accessible | every UI milestone | tests/accessibility |

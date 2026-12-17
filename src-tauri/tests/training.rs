@@ -6,6 +6,7 @@ fn session(id: &str) -> NewTrainingSession {
     NewTrainingSession {
         id: id.into(),
         configuration: json!({"seed": 42, "rng": "off", "spot": "BTN vs CO"}),
+        drill_id: None,
     }
 }
 

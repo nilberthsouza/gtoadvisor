@@ -55,6 +55,14 @@ with the interface is fixed by `tests/fixtures/solution-*.json`, checked on both
 `FeatureFlags` is added with the first flag. `SolutionMetadata` is a JSON column of `solutions`.
 Large strategy arrays are stored as files referenced by `simulation_results`, not in rows.
 
+## Drills (M05)
+A drill's `configuration_json` is versioned: `{"version":1,"spot":id,"rng":"off|high|low","seed":n|null}`.
+`format` holds the spot id and `position` the user's order. Tags are shared by name (case ignored),
+so a tag has one color; tags no drill holds are removed. Deleting a drill clears
+`training_sessions.drill_id`; the session keeps its own snapshot (BR-8). The export format is
+`{"format":"gtoadvisor.drills","version":1,"drills":[...]}`, without ids, history or statistics.
+
 ## Backup and restore
-Planned with M05: SQLite online backup to a user-chosen file; restore validates
-`integrity_check` and the schema version first.
+`VACUUM INTO` a user-typed path that must not exist. Restore checks `integrity_check`, the schema
+version and the tables, copies the current database to `.before-restore`, replaces the file and
+applies missing migrations.

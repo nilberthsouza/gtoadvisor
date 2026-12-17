@@ -4,6 +4,11 @@ import { Button } from "../components/Button";
 import { Stack } from "../components/Stack";
 import { Tooltip } from "../components/Tooltip";
 import type { DatabaseStatus } from "../database/client";
+import { DEFAULT_CONFIGURATION, newDrillId, type DrillDraft } from "../core/drills/drill";
+import { backupClient, type BackupClient } from "../database/backup";
+import { drillClient, type DrillClient } from "../database/drills";
+import { DrillsView } from "../features/drills/DrillsView";
+import { BackupPanel } from "../features/settings/BackupPanel";
 import { rangeClient, type RangeClient } from "../database/ranges";
 import { engineClient } from "../engine-client";
 import type { EngineClient } from "../engine-client/client";
@@ -32,6 +37,8 @@ interface Props {
   training?: TrainingClient;
   engine?: EngineClient;
   solverRuns?: SolverRunClient;
+  drills?: DrillClient;
+  backups?: BackupClient;
   /** Fixes the dealing of the trainer, for tests. */
   trainerSeed?: number;
 }
@@ -44,6 +51,8 @@ export function App({
   training = trainingClient,
   engine = engineClient,
   solverRuns = solverRunClient,
+  drills = drillClient,
+  backups = backupClient,
   trainerSeed,
 }: Props) {
   const [singleKeys, setSingleKeys] = useSingleKeyPreference();
@@ -57,6 +66,8 @@ export function App({
         training={training}
         engine={engine}
         solverRuns={solverRuns}
+        drills={drills}
+        backups={backups}
         trainerSeed={trainerSeed}
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
@@ -72,6 +83,8 @@ interface ShellProps extends Props {
   training: TrainingClient;
   engine: EngineClient;
   solverRuns: SolverRunClient;
+  drills: DrillClient;
+  backups: BackupClient;
   singleKeys: boolean;
   onSingleKeysChange: (enabled: boolean) => void;
 }
@@ -84,6 +97,8 @@ function Shell({
   training,
   engine,
   solverRuns,
+  drills,
+  backups,
   trainerSeed,
   singleKeys,
   onSingleKeysChange,
@@ -94,7 +109,11 @@ function Shell({
   const heading = useRef<HTMLHeadingElement>(null);
   const sidebar = useRef<HTMLElement>(null);
 
-  const open = (next: Section) => {
+  // The drill chosen in Drills, until another section is opened from the menu.
+  const [drill, setDrill] = useState<DrillDraft>();
+
+  const open = (next: Section, play?: DrillDraft) => {
+    setDrill(play);
     flushSync(() => setSection(next));
     heading.current?.focus();
   };
@@ -158,7 +177,24 @@ function Shell({
           {section === "Study" ? (
             <RangeViewer provider={strategies} ranges={ranges} />
           ) : section === "Practice" ? (
-            <PracticeView seed={trainerSeed} training={training} />
+            <PracticeView
+              seed={trainerSeed}
+              training={training}
+              drill={drill}
+              onSaveDrill={(name, setup) =>
+                drills.save([
+                  {
+                    id: newDrillId(),
+                    name,
+                    description: "",
+                    configuration: { ...DEFAULT_CONFIGURATION, ...setup },
+                    tags: [],
+                  },
+                ])
+              }
+            />
+          ) : section === "Drills" ? (
+            <DrillsView client={drills} onPlay={(chosen) => open("Practice", chosen)} />
           ) : section === "Analyze" ? (
             <AnalyzeView
               engine={engine}
@@ -170,14 +206,23 @@ function Shell({
             <RangeBuilder ranges={ranges} strategies={strategies} solverRuns={solverRuns} />
           ) : section === "Solutions" ? (
             <SolutionLibrary client={solutions} />
-          ) : section === "Settings" ? (
+          ) : (
             <SettingsView
-              storage={<StoragePanel state={storage} />}
+              storage={
+                <Stack>
+                  <StoragePanel state={storage} />
+                  {storage.kind === "ready" && (
+                    <BackupPanel
+                      client={backups}
+                      databasePath={storage.status.path}
+                      onRestored={() => window.location.reload()}
+                    />
+                  )}
+                </Stack>
+              }
               singleKeys={singleKeys}
               onSingleKeysChange={onSingleKeysChange}
             />
-          ) : (
-            <p className="muted">Not available yet.</p>
           )}
         </Stack>
       </main>
