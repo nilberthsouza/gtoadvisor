@@ -567,14 +567,22 @@ dd {
 }
 
 /* Locked hands in the builder: a frame and a lock, never color alone. */
-.matrix-cell.lock-all {
+/* Two tones, so the frame shows on painted and on no-data cells. A pseudo-element, to leave the
+   cell's own focus outline and selection shadow free. */
+.matrix-cell.lock-all::after,
+.matrix-cell.lock-some::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--color-text);
   outline: 2px solid var(--color-bg);
-  outline-offset: -2px;
+  outline-offset: -4px;
+  pointer-events: none;
 }
 
-.matrix-cell.lock-some {
-  outline: 2px dashed var(--color-bg);
-  outline-offset: -2px;
+.matrix-cell.lock-some::after {
+  border-style: dashed;
+  outline-style: dashed;
 }
 
 .matrix-lock {

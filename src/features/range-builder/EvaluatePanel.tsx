@@ -6,6 +6,7 @@ import { TextField } from "../../components/TextField";
 import type { HandClass } from "../../core/ranges/hands";
 import { POSITIONS, spotWarnings, type Spot } from "../../core/ranges/spot";
 import type { Strategy } from "../../core/ranges/strategy";
+import type { SolverRunClient } from "../../database/solver-runs";
 import type { RangeClient } from "../../database/ranges";
 import type { LoadedStrategy, StrategyProvider } from "../../services/strategy-provider";
 import { Comparison } from "../range-viewer/Comparison";
@@ -15,14 +16,15 @@ interface Props {
   strategy: Strategy;
   provider: StrategyProvider;
   ranges: RangeClient;
+  runs?: SolverRunClient;
   /** Where the range being built applies, when it was loaded or saved. */
   spot: Spot;
   onSelect: (hand: HandClass) => void;
 }
 
 /** Mounted only while shown, so each opening reads the references again. */
-export function EvaluatePanel({ strategy, provider, ranges, spot, onSelect }: Props) {
-  const references = useReferences(provider, ranges);
+export function EvaluatePanel({ strategy, provider, ranges, runs, spot, onSelect }: Props) {
+  const references = useReferences(provider, ranges, runs);
   const [chosen, setChosen] = useState("");
   const [position, setPosition] = useState<string>(spot.position ?? "");
   const [stack, setStack] = useState(spot.stackBb === null ? "" : String(spot.stackBb));

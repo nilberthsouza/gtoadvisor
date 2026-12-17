@@ -11,7 +11,8 @@ Ctrl+S) and a practice table that plays a sample hand against a labelled sample 
 illustrative samples, not solver output.
 
 ## Screenshots
-Taken from the interface running with illustrative sample data.
+Taken from the web interface running with illustrative sample data, not from the desktop window.
+Regenerate them with `npm run screenshots` (needs Microsoft Edge).
 
 **Study: range matrix, summary and hand detail**
 ![Range matrix with action summary and the combos of K8s](docs/screenshots/study.png)
@@ -27,6 +28,9 @@ Taken from the interface running with illustrative sample data.
 
 **Comparing two strategies**
 ![Two sample strategies compared action by action and hand by hand](docs/screenshots/compare.png)
+
+**Analyze: postflop spot, bet sizes, ranges, batch and run settings for the solver**
+![Analyze form with a single-raised pot preset, bet sizes, range pickers and run settings](docs/screenshots/analyze.png)
 
 **Solution library**
 ![Solution list with filters, favorites and provenance](docs/screenshots/solutions.png)

@@ -632,7 +632,7 @@ export function AnalyzeView({
             onChange={(e) => set({ memoryMb: e.target.value })}
           />
         </div>
-        <label className="choice">
+        <label className="checkbox">
           <input
             type="checkbox"
             checked={form.reportEv}
