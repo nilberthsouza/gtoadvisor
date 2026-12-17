@@ -1,0 +1,17 @@
+<!--{"product":"engine","title":"Resolvendo um river e lendo o resultado","description":"Um exemplo real: exploitability, convergência, valores e frequências por combo."}-->
+<p>O exemplo do repositório é um river <code>As 7d 2c 9h 3s</code>, pote 10 bb, stacks 50 bb, BB contra BTN.</p>
+<pre><code>$linhas = Get-Content -Raw contract\examples\solve.postflop.request.json | .\target\release\gtoadvisor-engine.exe
+$r = $linhas[-1] | ConvertFrom-Json
+$r.metadata.convergence
+$r.metadata.values_bb</code></pre>
+<h2>O que saiu</h2>
+<ul>
+<li>A execução parou em 100 das 500 iterações porque a meta foi atingida.</li>
+<li>Exploitability: 0,086% do pote, com meta de 0,3%. Status <code>converged</code>.</li>
+<li>Valores: 5,44 bb para o BB e 4,56 bb para o BTN.</li>
+<li>Na primeira decisão do BB, <code>5s4s</code> aposta 7,5 bb em cerca de 44% das vezes; <code>AcQc</code> quase sempre dá check.</li>
+</ul>
+<h2>Como ler</h2>
+<p><strong>Exploitability</strong> é quanto um adversário perfeito ganharia a mais contra a estratégia. Menor é melhor, e vale para a árvore resolvida: se você só permitiu um tamanho de aposta, a resposta é sobre esse jogo.</p>
+<p><strong>Frequências</strong> vêm por combo, na ordem da lista <code>actions</code>. Para pedir EV, adicione em <code>nodes</code> o caminho desejado com <code>"ev": true</code>.</p>
+<p>Caminhos usam passos como <code>"check"</code>, <code>"bet:7.5"</code> e <code>"deal:Kd"</code>.</p>

@@ -1,0 +1,17 @@
+<!--{"product":"engine","title":"Quanto de memória o seu spot vai pedir","description":"Use o dry run e os presets antes de tentar resolver um flop."}-->
+<h2>Dry run</h2>
+<p>Com <code>"dry_run": true</code> o Engine examina o spot e não resolve nada.</p>
+<pre><code>$o = Get-Content -Raw contract\examples\solve.postflop.dry_run.request.json |
+  .\target\release\gtoadvisor-engine.exe | ConvertFrom-Json
+$o.estimate | Select-Object nodes, decision_nodes, memory_bytes, memory_bytes_compact</code></pre>
+<p>Para o exemplo de flop <code>As 7d 2c</code> do repositório, a resposta foi: 204 nós, 85 de decisão, cerca de 279 MB de memória e 141 MB no modo compacto.</p>
+<h2>Presets</h2>
+<pre><code>.\target\release\gtoadvisor-engine.exe preset standard srp 100</code></pre>
+<p>Os tamanhos são <code>small</code>, <code>standard</code>, <code>large</code> e <code>geometric</code>; os potes, <code>srp</code>, <code>3bet</code> e <code>4bet</code>.</p>
+<h2>Quando não cabe</h2>
+<ul>
+<li><code>"precision": "compact"</code> usa cerca de metade da memória e converge mais devagar.</li>
+<li><code>card_buckets</code> agrupa mãos. É uma abstração, e o resultado avisa.</li>
+<li>Menos tamanhos de aposta e ranges mais estreitos reduzem bastante.</li>
+</ul>
+<p>Nas medições do projeto, um flop 100 bb com preset <code>standard</code> e ranges largos pede 12,5 GB em precisão normal e 6,3 GB em modo compacto (<a href="https://github.com/nilberthsouza/gtoadvisor-engine/blob/main/docs/BENCHMARKS.md">benchmarks</a>).</p>

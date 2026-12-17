@@ -1,0 +1,33 @@
+<!--{"product":"advisor","title":"Como fazer drills","description":"Crie um treino salvo, use a seed para repetir as mesmas mãos e revise suas decisões."}-->
+<p>Um drill é uma configuração de treino salva: spot, aleatoriedade do oponente, seed e tags.</p>
+<h2>Criar um drill</h2>
+<ol>
+<li>Abra <strong>Drills</strong> e clique em <strong>New drill</strong>.</li>
+<li>Preencha <strong>Name</strong> e, se quiser, <strong>Description</strong>.</li>
+<li>Escolha o <strong>Spot</strong>. Hoje existe um de exemplo: BTN contra CO, pote 3-bet, 30 bb.</li>
+<li>Em <strong>Opponent randomness</strong>, escolha:
+<ul>
+<li><strong>Off</strong>: o oponente sempre faz a ação mais frequente.</li>
+<li><strong>High</strong>: sorteia pelas frequências da referência.</li>
+<li><strong>Low</strong>: sorteia puxando para as ações mais prováveis.</li>
+</ul></li>
+<li>Informe uma <strong>Seed</strong> se quiser receber sempre as mesmas mãos.</li>
+<li>Adicione tags e clique em <strong>Save drill</strong>.</li>
+</ol>
+<figure><img src="img/drills.png" alt="Lista de drills salvos com tags coloridas, filtros e botões"><figcaption>Drills com dados de exemplo.</figcaption></figure>
+<p>Também dá para salvar pela configuração de sessão na tela <strong>Practice</strong>, com <strong>Save as drill</strong>.</p>
+<h2>Jogar e revisar</h2>
+<p>Clique em <strong>Play</strong>. Cada decisão recebe uma nota pela frequência da referência: melhor, boa, errada ou erro grave. Ao fim da mão você pode repetir, ir para a próxima ou revisar e tentar outra ação.</p>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Tecla</th><th scope="col">Ação</th></tr></thead>
+<tbody>
+<tr><td>F, X, C, B, R, A</td><td>fold, check, call, bet, raise, all-in</td></tr>
+<tr><td>N</td><td>próxima mão</td></tr>
+<tr><td>Shift+R</td><td>repetir a mão</td></tr>
+<tr><td>Espaço</td><td>abrir a revisão</td></tr>
+<tr><td>Setas</td><td>navegar pelas decisões</td></tr>
+</tbody>
+</table></div>
+<div class="note"><p>A referência do spot de exemplo é ilustrativa. A nota mede concordância com ela, não é GTO nem perda de EV.</p></div>
+<h2>Organizar</h2>
+<p>Busque por nome, filtre por tags, ordene por mãos jogadas ou nota média, duplique e use <strong>Export</strong> e <strong>Import</strong> para levar drills em JSON para outro computador.</p>

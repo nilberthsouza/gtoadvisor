@@ -1,0 +1,86 @@
+<!--{"title":"Contribua · GTOAdvisor","description":"Mapa de compatibilidade, maturidade e cobertura, e como colaborar.","section":"contribua"}-->
+<h1>Contribua</h1>
+<p class="lede">Veja o que está maduro, o que falta e onde sua ajuda rende mais.</p>
+
+<h2>Níveis de maturidade</h2>
+<ul class="legend">
+<li class="l0">0 · Planejado</li>
+<li class="l1">1 · Parcial</li>
+<li class="l2">2 · Funciona, falta conferir em uso</li>
+<li class="l3">3 · Testado automaticamente</li>
+<li class="l4">4 · Testado contra referência conhecida</li>
+</ul>
+<p>Situação em 17/12/2026. A nota é uma avaliação do projeto a partir dos testes que existem; não é uma medição de cobertura de linhas.</p>
+
+<h2>Engine</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Área</th><th scope="col">Maturidade</th><th scope="col">Cobertura de testes</th><th scope="col">O que falta</th></tr></thead>
+<tbody>
+<tr><th scope="row">Cartas e regras</th><td class="level l3">3 · Testado</td><td>Testes unitários</td><td>Sem pendência registrada</td></tr>
+<tr><th scope="row">Avaliador de mãos</th><td class="level l4">4 · Referência</td><td>As 133.784.560 mãos de 7 cartas conferidas</td><td>Sem pendência registrada</td></tr>
+<tr><th scope="row">Ranges e equity</th><td class="level l4">4 · Referência</td><td>Exato comparado a Monte Carlo e valores publicados</td><td>Benchmark de equity</td></tr>
+<tr><th scope="row">Árvore de apostas</th><td class="level l3">3 · Testado</td><td>Preflop e pós-flop</td><td>Árvores multiway grandes</td></tr>
+<tr><th scope="row">Solver preflop</th><td class="level l3">3 · Testado</td><td>Determinismo e exploitability</td><td>Valores pós-flop reais, rake, 3+ jogadores</td></tr>
+<tr><th scope="row">Solver pós-flop</th><td class="level l4">4 · Referência</td><td>Jogos com solução conhecida e um cálculo independente</td><td>Paginação em disco</td></tr>
+<tr><th scope="row">Contrato JSON e CLI</th><td class="level l3">3 · Testado</td><td>Testes de integração</td><td>Progresso ao vivo</td></tr>
+<tr><th scope="row">Jobs e checkpoints</th><td class="level l0">0 · Planejado</td><td>Nenhuma</td><td>Pausar, retomar, cancelar</td></tr>
+</tbody>
+</table></div>
+
+<h2>Advisor</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Área</th><th scope="col">Maturidade</th><th scope="col">Cobertura de testes</th><th scope="col">O que falta</th></tr></thead>
+<tbody>
+<tr><th scope="row">Biblioteca de soluções</th><td class="level l3">3 · Testado</td><td>Interface e banco</td><td>Importadores</td></tr>
+<tr><th scope="row">Visualizador de ranges</th><td class="level l2">2 · Falta conferir</td><td>Interface e acessibilidade</td><td>Conferência na janela desktop</td></tr>
+<tr><th scope="row">Construtor de ranges</th><td class="level l2">2 · Falta conferir</td><td>Interface e acessibilidade</td><td>Conferência na janela desktop e com leitor de tela</td></tr>
+<tr><th scope="row">Mesa de treino</th><td class="level l1">1 · Parcial</td><td>Lógica, interface e banco</td><td>Mais spots e referências de solver</td></tr>
+<tr><th scope="row">Drills</th><td class="level l2">2 · Falta conferir</td><td>Interface e banco</td><td>Uso real e mais spots</td></tr>
+<tr><th scope="row">Analyze (solver)</th><td class="level l2">2 · Falta conferir</td><td>Cliente testado contra o Engine real</td><td>Fluxo completo na janela, jobs e cancelamento</td></tr>
+<tr><th scope="row">Estatísticas</th><td class="level l0">0 · Planejado</td><td>Nenhuma</td><td>Tudo</td></tr>
+<tr><th scope="row">Instalador</th><td class="level l1">1 · Parcial</td><td>Nenhuma</td><td>Publicar releases e empacotar o Engine junto</td></tr>
+</tbody>
+</table></div>
+
+<h2>Compatibilidade</h2>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Item</th><th scope="col">Advisor</th><th scope="col">Engine</th></tr></thead>
+<tbody>
+<tr><th scope="row">Windows</th><td class="l3">Testes rodam no CI</td><td class="l3">Testes rodam no CI</td></tr>
+<tr><th scope="row">Linux</th><td class="l0">Não testado</td><td class="l3">Testes rodam no CI</td></tr>
+<tr><th scope="row">macOS</th><td class="l0">Não testado</td><td class="l0">Não testado</td></tr>
+<tr><th scope="row">Jogo</th><td>Telas de exemplo para cash e torneio</td><td>NLHE heads-up</td></tr>
+<tr><th scope="row">Contrato</th><td>1.x</td><td>1.0</td></tr>
+</tbody>
+</table></div>
+
+<h2>Como colaborar</h2>
+<h3>Sem programar</h3>
+<ul>
+<li>Instale, use e abra uma issue contando o que quebrou, com os passos para repetir.</li>
+<li>Teste com leitor de tela ou só com o teclado.</li>
+<li>Teste em macOS ou Linux.</li>
+<li>Melhore os guias e a documentação.</li>
+</ul>
+<h3>Com código</h3>
+<ol>
+<li>Escolha uma issue no <a href="https://github.com/nilberthsouza/gtoadvisor/issues">Advisor</a> ou no <a href="https://github.com/nilberthsouza/gtoadvisor-engine/issues">Engine</a> e comente que vai pegar.</li>
+<li>Faça um fork e crie uma branch.</li>
+<li>Escreva o teste antes da implementação.</li>
+<li>Rode as verificações.
+<p>Advisor:</p>
+<pre><code>npm run check</code></pre>
+<p>Engine:</p>
+<pre><code>cargo fmt --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace</code></pre></li>
+<li>Abra um pull request dizendo o que mudou e como conferir.</li>
+</ol>
+<h3>Regras do projeto</h3>
+<ul>
+<li>Nada heurístico é chamado de GTO.</li>
+<li>EV só aparece quando vem de fonte confiável.</li>
+<li>Não traga código, ranges, soluções ou imagens de produtos proprietários.</li>
+<li>Uma migração de banco já publicada não é editada.</li>
+</ul>
+<p class="note">Os repositórios ainda não têm licença escolhida, então todos os direitos são reservados ao autor. Antes de investir tempo num pull request grande, pergunte numa issue como a sua contribuição será licenciada.</p>
