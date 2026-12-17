@@ -1,0 +1,21 @@
+<!--{"product":"advisor","title":"Como instalar o Advisor no Windows","description":"Pré-requisitos, clone, execução em modo de desenvolvimento e geração do instalador."}-->
+<h2>Pré-requisitos</h2>
+<ul>
+<li><a href="https://git-scm.com/">Git</a></li>
+<li><a href="https://nodejs.org/">Node 24</a></li>
+<li>Rust, instalado pelo <a href="https://rustup.rs/">rustup</a>. A versão certa vem do arquivo <code>rust-toolchain.toml</code>.</li>
+<li>Build Tools do Visual Studio (C++) e o WebView2.</li>
+</ul>
+<h2>Baixar e rodar</h2>
+<pre><code>git clone https://github.com/nilberthsouza/gtoadvisor.git
+cd gtoadvisor
+npm ci
+npm run tauri dev</code></pre>
+<p>A primeira compilação do Rust demora. As seguintes são bem mais rápidas.</p>
+<p>Se o PowerShell bloquear o <code>npm.ps1</code>, escreva <code>npm.cmd</code> no lugar de <code>npm</code>.</p>
+<h2>Gerar o instalador</h2>
+<pre><code>npm run tauri build</code></pre>
+<p>Os instaladores ficam em <code>src-tauri\target\release\bundle</code>.</p>
+<h2>Pouca memória</h2>
+<p>O projeto limita o Cargo a uma tarefa por vez para caber em máquinas com cerca de 6 GB. Se aparecer <code>memory allocation failed</code> ou <code>invalid metadata</code>, feche outros programas, rode <code>cargo clean</code> dentro de <code>src-tauri</code> e tente de novo.</p>
+<p>Para usar o solver, siga para o próximo guia.</p>

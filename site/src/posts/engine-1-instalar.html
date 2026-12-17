@@ -1,0 +1,11 @@
+<!--{"product":"engine","title":"Como instalar o Engine","description":"Compile o solver e confira que ele responde."}-->
+<p>Você precisa do Git e do Rust (<a href="https://rustup.rs/">rustup</a>). No Windows, também das Build Tools do Visual Studio.</p>
+<pre><code>git clone https://github.com/nilberthsouza/gtoadvisor-engine.git
+cd gtoadvisor-engine
+cargo build --release -p engine-cli</code></pre>
+<p>O executável fica em <code>target\release\gtoadvisor-engine.exe</code> (no Linux, sem o <code>.exe</code>). Compile sempre em <code>release</code>: o build de depuração é muito mais lento para resolver.</p>
+<h2>Teste</h2>
+<pre><code>'{"schema_version":"1.0","operation":"capabilities"}' | .\target\release\gtoadvisor-engine.exe</code></pre>
+<p>A resposta lista as operações, as streets e os algoritmos:</p>
+<pre><code>{"schema_version":"1.0","type":"capabilities","capabilities":{"engine_version":"0.1.0", ... "max_players":2, ... "algorithms":["cfr","cfr_plus","dcfr"]}}</code></pre>
+<p>Para usar pela interface, veja <a href="advisor-2-conectar.html">como conectar os dois</a>.</p>

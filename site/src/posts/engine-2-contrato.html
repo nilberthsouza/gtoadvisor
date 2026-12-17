@@ -1,0 +1,22 @@
+<!--{"product":"engine","title":"Conversando com o Engine pelo terminal","description":"Um pedido JSON na entrada, uma mensagem JSON por linha na saída."}-->
+<p>O Engine lê um pedido na entrada padrão e escreve uma mensagem por linha na saída. Os registros de log vão para a saída de erro.</p>
+<h2>Use os exemplos do repositório</h2>
+<pre><code>Get-Content -Raw contract\examples\solve.postflop.request.json | .\target\release\gtoadvisor-engine.exe</code></pre>
+<div class="scroll"><table>
+<thead><tr><th scope="col">Tipo</th><th scope="col">Significado</th></tr></thead>
+<tbody>
+<tr><td><code>accepted</code></td><td>Pedido aceito, com o <code>job_id</code>.</td></tr>
+<tr><td><code>progress</code></td><td>Iterações feitas e exploitability.</td></tr>
+<tr><td><code>result</code></td><td>Estratégias, metadados e avisos.</td></tr>
+<tr><td><code>estimate</code></td><td>Resposta de um dry run.</td></tr>
+<tr><td><code>error</code></td><td>Código e motivo.</td></tr>
+</tbody>
+</table></div>
+<h2>Regras que evitam surpresa</h2>
+<ul>
+<li>Valores em dinheiro são em big blinds, medidos no início da street.</li>
+<li>Não há valores padrão escondidos para ranges e tamanhos de aposta.</li>
+<li>O mesmo pedido gera o mesmo <code>job_id</code>.</li>
+<li>As mensagens saem todas juntas no fim da execução.</li>
+</ul>
+<p>O contrato completo está em <a href="https://github.com/nilberthsouza/gtoadvisor-engine/blob/main/docs/API_CONTRACT.md">API_CONTRACT.md</a>, com os esquemas em <code>contract/v1</code>.</p>
