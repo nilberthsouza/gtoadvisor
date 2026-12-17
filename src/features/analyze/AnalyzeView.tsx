@@ -3,6 +3,7 @@ import { Button } from "../../components/Button";
 import { Panel } from "../../components/Panel";
 import { Select } from "../../components/Select";
 import { Stack } from "../../components/Stack";
+import { TextArea } from "../../components/TextArea";
 import { TextField } from "../../components/TextField";
 import { Table } from "../../components/Table";
 import {
@@ -14,6 +15,7 @@ import {
   isConverged,
   type EngineClient,
   type ResultMessage,
+  type SolveOutcome,
 } from "../../engine-client/client";
 import {
   DEFAULT_FORM,
@@ -25,6 +27,11 @@ import {
   formFromPreset,
   rangeWeights,
   validateForm,
+  BATCH_MODES,
+  BATCH_MODE_NAMES,
+  itemLabel,
+  itemRequest,
+  type BatchMode,
   type PotType,
   type Ranges,
   type Sizing,
@@ -85,6 +92,44 @@ function ResultSummary({ result }: { result: ResultMessage }) {
           {warning}
         </p>
       ))}
+    </Panel>
+  );
+}
+
+function BatchResults({ outcome }: { outcome: SolveOutcome }) {
+  type Row = { key: string; item: string; state: string; detail: string };
+  const rows: Row[] = [
+    ...outcome.results.map((result) => ({
+      key: result.solution_id,
+      item: result.item ? itemLabel(result.item) : result.solution_id,
+      state: convergenceText(result),
+      detail: `${result.metadata.iterations} iterations${
+        result.metadata.convergence.exploitability_percent_pot === undefined
+          ? ""
+          : `, exploitability ${result.metadata.convergence.exploitability_percent_pot.toFixed(3)}% of the pot`
+      }`,
+    })),
+    ...outcome.errors.map((error, i) => ({
+      key: `error-${i}`,
+      item: error.item ? itemLabel(error.item) : "item",
+      state: `Failed: ${error.code}`,
+      detail: error.message,
+    })),
+  ];
+  const solved = outcome.results.filter(isConverged).length;
+  return (
+    <Panel title="Batch results">
+      <p role="status">{`${outcome.results.length} solved (${solved} converged), ${outcome.errors.length} failed.`}</p>
+      <Table
+        caption="Items of the batch"
+        rowKey={(row) => row.key}
+        rows={rows}
+        columns={[
+          { header: "Item", cell: (row) => row.item },
+          { header: "State", cell: (row) => row.state },
+          { header: "Detail", cell: (row) => row.detail },
+        ]}
+      />
     </Panel>
   );
 }
@@ -235,6 +280,7 @@ export function AnalyzeView({
   const abort = useRef<AbortController | null>(null);
   const [history, setHistory] = useState<SolverRunSummary[]>([]);
   const [saved, setSaved] = useState(false);
+  const [batch, setBatch] = useState<SolveOutcome | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [comparison, setComparison] = useState<{
     names: [string, string];
@@ -341,7 +387,10 @@ export function AnalyzeView({
     setProblems([]);
     setBusy(kind);
     setProgress(null);
-    if (kind === "solve") setResult(null);
+    if (kind === "solve") {
+      setResult(null);
+      setBatch(null);
+    }
     const controller = new AbortController();
     abort.current = controller;
     try {
@@ -355,27 +404,44 @@ export function AnalyzeView({
       } else {
         const outcome = await engine.solve(request, {
           signal: controller.signal,
-          onProgress: ({ iterations_done, iterations_total }) =>
-            setProgress(`${iterations_done} of ${iterations_total} iterations`),
+          onProgress: ({ iterations_done, iterations_total }, item) =>
+            setProgress(
+              `${item ? `Item ${item.index + 1} of ${item.total}: ` : ""}${iterations_done} of ${iterations_total} iterations`,
+            ),
         });
-        const found = outcome.results[0] ?? null;
-        setResult(found);
+        const all = outcome.results;
+        setResult(
+          all.length === 1 && outcome.errors.length === 0 ? all[0]! : null,
+        );
+        setBatch(all.length > 1 || outcome.errors.length > 0 ? outcome : null);
         setSaved(false);
-        if (found) {
-          try {
-            await runs.save(
-              request,
-              found,
-              `${form.board.trim()} · ${POT_TYPE_NAMES[form.potType]}`,
+        const failures: string[] = [];
+        for (const found of all) {
+          const label = found.item ? ` · ${itemLabel(found.item)}` : "";
+          const base = form.batchMode === "boards" ? "" : form.board.trim();
+          const name =
+            `${base}${label} · ${POT_TYPE_NAMES[form.potType]}`.replace(
+              /^ · /,
+              "",
             );
-            setSaved(true);
-            await refresh();
+          try {
+            await runs.save(itemRequest(request, found.item), found, name);
           } catch (error) {
-            setProblems([
-              `The result was not saved: ${error instanceof Error ? error.message : String(error)}`,
-            ]);
+            failures.push(
+              error instanceof Error ? error.message : String(error),
+            );
           }
         }
+        if (failures.length > 0) {
+          setProblems([
+            all.length === 1
+              ? `The result was not saved: ${failures[0]}`
+              : `${failures.length} of ${all.length} results were not saved: ${failures[0]}`,
+          ]);
+        } else if (all.length > 0) {
+          setSaved(true);
+        }
+        await refresh();
       }
     } catch (error) {
       if (error instanceof EngineRunError && error.code === "CANCELLED") {
@@ -501,6 +567,45 @@ export function AnalyzeView({
           A hand's weight is how often its range does not fold it.
         </p>
       </Panel>
+      <Panel title="Batch">
+        <Select
+          label="Solve"
+          value={form.batchMode}
+          onChange={(e) => set({ batchMode: e.target.value as BatchMode })}
+          options={BATCH_MODES.map((value) => ({
+            value,
+            label: BATCH_MODE_NAMES[value],
+          }))}
+        />
+        {form.batchMode === "boards" && (
+          <TextArea
+            label="Boards"
+            hint="One board per line, 3 to 5 cards, up to 200. The board field above is not used."
+            rows={5}
+            value={form.batchValues}
+            onChange={(e) => set({ batchValues: e.target.value })}
+          />
+        )}
+        {(form.batchMode === "stacks" || form.batchMode === "rake") && (
+          <TextField
+            label={
+              form.batchMode === "stacks"
+                ? "Effective stacks (bb)"
+                : "Rake values (%)"
+            }
+            hint="Separated by commas"
+            value={form.batchValues}
+            onChange={(e) => set({ batchValues: e.target.value })}
+          />
+        )}
+        {form.batchMode !== "none" && (
+          <p className="muted">
+            Each item is solved on its own, stored as its own saved run, and can
+            be compared with the others. An item that fails does not stop the
+            rest.
+          </p>
+        )}
+      </Panel>
       <Panel title="Run">
         <div className="toolbar">
           <TextField
@@ -527,6 +632,17 @@ export function AnalyzeView({
             onChange={(e) => set({ memoryMb: e.target.value })}
           />
         </div>
+        <label className="choice">
+          <input
+            type="checkbox"
+            checked={form.reportEv}
+            onChange={(e) => set({ reportEv: e.target.checked })}
+          />
+          <span>
+            Report EV on the first decisions (the root, after a check and after
+            each bet size). Other nodes are then not reported.
+          </span>
+        </label>
         <div className="toolbar">
           <Button disabled={busy !== null} onClick={() => void run("estimate")}>
             Estimate size
@@ -561,6 +677,7 @@ export function AnalyzeView({
         </Panel>
       )}
       {result && <ResultSummary result={result} />}
+      {batch && <BatchResults outcome={batch} />}
       {result && saved && <p role="status">Saved to the run history.</p>}
       {history.length > 0 && (
         <HistoryPanel

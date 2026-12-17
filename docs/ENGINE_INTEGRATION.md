@@ -25,5 +25,6 @@ Rules for this side:
   returns stdout lines. Not streamed, matching the engine until jobs (engine M09).
 - `solve-request.ts` and the Analyze section (issue 27): the form builds the request, estimates and solves.
 - Saved runs (issue 29): `src/database/solver-runs.ts` and `src-tauri/src/solver_runs.rs` store the request, result metadata and strategies; mocks are never stored.
+- Batches and EV nodes (issue 28): boards list or stack/rake sweep; `tests/integration/engine-real.test.ts` checks the client against a real binary.
 - Not done yet: jobs, progress while running, cancel and history with
   persisted results (issue 29), comparison (issue 30), bundling the engine as a sidecar.

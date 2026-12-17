@@ -144,6 +144,28 @@ describe("Analyze: solve form", () => {
     });
   });
 
+  it("asks for EV on the first decisions unless that is turned off", async () => {
+    const spy = vi.fn();
+    open({}, spy);
+    await fill();
+    const box = screen.getByRole("checkbox", {
+      name: /Report EV on the first decisions/,
+    });
+    expect(box).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: "Solve" }));
+    await screen.findByRole("region", { name: "Result" });
+    const first = spy.mock.calls[0]![0] as {
+      configuration: { nodes?: unknown[] };
+    };
+    expect(first.configuration.nodes).toHaveLength(4);
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole("button", { name: "Solve" }));
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(
+      (spy.mock.calls[1]![0] as { configuration: object }).configuration,
+    ).not.toHaveProperty("nodes");
+  });
+
   it("does not call an unfinished or unknown run converged", async () => {
     open({ convergence: "unknown" });
     await fill();
@@ -170,5 +192,74 @@ describe("Analyze: solve form", () => {
       rules: { "color-contrast": { enabled: false } },
     });
     expect(results.violations).toEqual([]);
+  });
+});
+
+describe("Analyze: batches", () => {
+  async function chooseRanges() {
+    await screen.findAllByRole("option", { name: "Wide range" });
+    fireEvent.change(screen.getByLabelText("OOP range (BB)"), {
+      target: { value: "wide" },
+    });
+    fireEvent.change(screen.getByLabelText("IP range (BTN)"), {
+      target: { value: "tight" },
+    });
+  }
+
+  it("solves a list of boards and shows one row for each", async () => {
+    const spy = vi.fn();
+    open({ batch: 2, algorithm: "dcfr" }, spy);
+    await chooseRanges();
+    fireEvent.change(screen.getByLabelText("Solve"), {
+      target: { value: "boards" },
+    });
+    fireEvent.change(screen.getByLabelText("Boards"), {
+      target: { value: "As 7d 2c\nKh Qd 5s" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Solve" }));
+    const panel = await screen.findByRole("region", { name: "Batch results" });
+    expect(panel).toHaveTextContent("2 solved (2 converged), 0 failed.");
+    const request = spy.mock.calls[0]![0] as {
+      configuration: { batch: unknown; board: unknown[] };
+    };
+    expect(request.configuration.board).toEqual([]);
+    expect(request.configuration.batch).toEqual({
+      boards: {
+        list: [
+          ["As", "7d", "2c"],
+          ["Kh", "Qd", "5s"],
+        ],
+      },
+    });
+  });
+
+  it("reports an item that failed without losing the others", async () => {
+    open({ batch: 3, failItem: 1 });
+    await chooseRanges();
+    fireEvent.change(screen.getByLabelText("Board"), { target: { value: "As 7d 2c" } });
+    fireEvent.change(screen.getByLabelText("Solve"), {
+      target: { value: "stacks" },
+    });
+    fireEvent.change(screen.getByLabelText("Effective stacks (bb)"), {
+      target: { value: "40, 60, 100" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Solve" }));
+    const panel = await screen.findByRole("region", { name: "Batch results" });
+    expect(panel).toHaveTextContent("2 solved (2 converged), 1 failed.");
+    expect(panel).toHaveTextContent("Failed: INTERNAL");
+  });
+
+  it("names what is wrong with the list before anything is sent", async () => {
+    const spy = vi.fn();
+    open({}, spy);
+    await chooseRanges();
+    fireEvent.change(screen.getByLabelText("Solve"), {
+      target: { value: "boards" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Solve" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /at least one board/i,
+    );
+    expect(spy).not.toHaveBeenCalled();
   });
 });

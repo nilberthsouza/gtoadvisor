@@ -26,8 +26,21 @@ engine inside the installer is still undecided.
   does; a partial run is never converged.
 - A request with a missing or invalid field is not sent; the form lists what to fix.
 
-Limits: one size set for every street and both players; BTN against BB only; the form does not yet
-ask for EV, so saved runs rarely carry it.
+- **EV**: a checkbox, on by default, asks for EV at the first decision, after a check and after each
+  bet size. With it on, the engine reports only those nodes.
+
+Limits: one size set for every street and both players; BTN against BB only.
+
+## Batches (issue 28)
+Solve a list of boards (one per line, up to 200, same street) or sweep the effective stack or the
+rake. Each item is stored as its own saved run, with the single request that reproduces it, so any
+two can be compared. An item that fails does not stop the rest. Sweeping bet sizes and random boards
+by count are not offered yet.
+
+## Checked against the real engine
+`tests/integration/engine-real.test.ts` runs a prebuilt `gtoadvisor-engine` (estimate, solve with EV,
+a flop preset, batches and a comparison). It is skipped unless `GTOADVISOR_ENGINE` points at the
+binary. This covers the TypeScript client and the contract, not the desktop app's Rust runner.
 
 ## Saved runs (issue 29, storage part)
 Every finished run is stored with its job id, the request, algorithm and version, iterations, seed,

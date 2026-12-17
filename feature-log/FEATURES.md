@@ -462,3 +462,14 @@
 - Tests executed: eslint, tsc, vitest (500 passed)
 - Known limitations: no weighting by range or reach probability, so the figure is a hand-by-hand distance and not an EV loss; the table shows the 50 most different nodes; runs whose EV was not requested (`ev: true`) show no EV; comparison of a run with a mock or heuristic strategy is not offered (only solver runs are stored)
 - Next dependency: none for M08 slice d; engine M09 for jobs
+
+## [2026-12-17] M08 slice e: batch solves and EV on the first decisions (issues 28, 30)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: COMPLETE (checked against a prebuilt engine binary; the desktop app still not run)
+- Description: the Analyze form solves a list of boards or sweeps the effective stack or the rake; each item is stored as its own run, with the single request that reproduces it, and a failed item does not stop the rest. A checkbox (on by default) asks for EV at the first decision, after a check and after each bet size, so saved runs can be compared on EV; with it on, other nodes are not reported.
+- Files changed: src/engine-client/solve-request.ts, src/features/analyze/AnalyzeView.tsx
+- Tests created: cases in tests/unit/solve-request.test.ts and tests/acceptance/analyze-solve.test.tsx; tests/integration/engine-real.test.ts (5, runs only with GTOADVISOR_ENGINE)
+- Tests executed: eslint, tsc, vitest (512 passed, 5 skipped), real engine integration (5 passed)
+- Known limitations: no sweep of bet sizes (`streets`) or random boards by count; the dry run of a boards batch examines only the first board
+- Next dependency: owner desktop checks; engine M09 for jobs

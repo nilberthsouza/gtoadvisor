@@ -3,6 +3,8 @@ import {
   DEFAULT_FORM,
   buildRequest,
   presetValues,
+  itemLabel,
+  itemRequest,
   rangeWeights,
   validateForm,
   type SolveForm,
@@ -190,6 +192,158 @@ describe("buildRequest", () => {
 
   it("throws on an invalid form instead of sending it", () => {
     expect(() => buildRequest(form({ board: "As" }), ranges)).toThrow();
+  });
+});
+
+describe("batches", () => {
+  it("carries a list of boards in the batch and leaves the single board empty", () => {
+    const { configuration } = buildRequest(
+      form({
+        board: "",
+        batchMode: "boards",
+        batchValues: "As 7d 2c\nKh Qd 5s\n",
+      }),
+      ranges,
+    ) as { configuration: Record<string, unknown> };
+    expect(configuration.batch).toEqual({
+      boards: {
+        list: [
+          ["As", "7d", "2c"],
+          ["Kh", "Qd", "5s"],
+        ],
+      },
+    });
+    expect(configuration.board).toEqual([]);
+    expect(configuration.street).toBe("flop");
+  });
+
+  it("sweeps one value", () => {
+    const stacks = buildRequest(
+      form({ batchMode: "stacks", batchValues: "40, 100" }),
+      ranges,
+    ) as {
+      configuration: { batch: unknown };
+    };
+    expect(stacks.configuration.batch).toEqual({
+      sweep: { effective_stack: [40, 100] },
+    });
+    const rake = buildRequest(
+      form({ batchMode: "rake", batchValues: "0, 5" }),
+      ranges,
+    ) as {
+      configuration: { batch: unknown };
+    };
+    expect(rake.configuration.batch).toEqual({
+      sweep: { rake_percent: [0, 5] },
+    });
+  });
+
+  it("checks the list: empty, malformed, mixed street lengths, too many", () => {
+    const check = (patch: Partial<SolveForm>) =>
+      validateForm(form({ batchMode: "boards", ...patch }));
+    expect(check({ batchValues: "" }).join()).toMatch(/at least one board/i);
+    expect(check({ batchValues: "As 7d 2c\nKh Qd" }).join()).toMatch(/Board 2/);
+    expect(check({ batchValues: "As 7d 2c\nKh Qd 5s 9c" }).join()).toMatch(
+      /same number of cards/,
+    );
+    const many = Array.from({ length: 201 }, () => "As 7d 2c").join("\n");
+    expect(check({ batchValues: many }).join()).toMatch(/at most 200/);
+    expect(
+      validateForm(form({ batchMode: "stacks", batchValues: "x" })).join(),
+    ).toMatch(/sweep/);
+    expect(
+      validateForm(form({ batchMode: "rake", batchValues: "0, 120" })).join(),
+    ).toMatch(/sweep/);
+  });
+
+  it("estimates a batch of boards on its first board", () => {
+    const { configuration } = buildRequest(
+      form({ batchMode: "boards", batchValues: "As 7d 2c\nKh Qd 5s" }),
+      ranges,
+      { dryRun: true },
+    ) as { configuration: Record<string, unknown> };
+    expect(configuration.board).toEqual(["As", "7d", "2c"]);
+    expect(configuration).not.toHaveProperty("batch");
+  });
+});
+
+describe("batch items", () => {
+  it("names an item by its board or its swept value", () => {
+    expect(itemLabel({ index: 0, total: 2, board: ["As", "7d", "2c"] })).toBe(
+      "As 7d 2c",
+    );
+    expect(
+      itemLabel({
+        index: 0,
+        total: 2,
+        parameter: "effective_stack",
+        value: 40,
+      }),
+    ).toBe("40 bb deep");
+    expect(
+      itemLabel({ index: 1, total: 2, parameter: "rake_percent", value: 5 }),
+    ).toBe("5% rake");
+  });
+
+  it("turns an item back into the single request that makes it", () => {
+    const request = buildRequest(
+      form({ batchMode: "boards", batchValues: "As 7d 2c\nKh Qd 5s" }),
+      ranges,
+    );
+    const item = itemRequest(request, {
+      index: 1,
+      total: 2,
+      board: ["Kh", "Qd", "5s"],
+    }) as {
+      configuration: Record<string, unknown>;
+    };
+    expect(item.configuration.board).toEqual(["Kh", "Qd", "5s"]);
+    expect(item.configuration).not.toHaveProperty("batch");
+    const stacks = buildRequest(
+      form({ batchMode: "stacks", batchValues: "40, 100" }),
+      ranges,
+    );
+    const deep = itemRequest(stacks, {
+      index: 1,
+      total: 2,
+      parameter: "effective_stack",
+      value: 100,
+    }) as {
+      game: { effective_stack: number };
+    };
+    expect(deep.game.effective_stack).toBe(100);
+    expect(
+      (stacks as { game: { effective_stack: number } }).game.effective_stack,
+    ).toBe(97.5);
+    expect(itemRequest(request, undefined)).toBe(request);
+  });
+});
+
+describe("EV nodes", () => {
+  it("asks for EV at the root, after a check and after each bet size", () => {
+    const { configuration } = buildRequest(
+      form({ bets: "33, 75" }),
+      ranges,
+    ) as {
+      configuration: { nodes: { path: string[]; ev: boolean }[] };
+    };
+    expect(configuration.nodes).toEqual([
+      { path: [], ev: true },
+      { path: ["check"], ev: true },
+      { path: ["bet:1.815"], ev: true },
+      { path: ["bet:4.125"], ev: true },
+    ]);
+  });
+
+  it("leaves the nodes out when EV is not wanted, and out of a dry run", () => {
+    const off = buildRequest(form({ reportEv: false }), ranges) as {
+      configuration: object;
+    };
+    expect(off.configuration).not.toHaveProperty("nodes");
+    const dry = buildRequest(form(), ranges, { dryRun: true }) as {
+      configuration: object;
+    };
+    expect(dry.configuration).not.toHaveProperty("nodes");
   });
 });
 

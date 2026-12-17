@@ -10,7 +10,7 @@ Tauri 2, React 19, TypeScript, Vite and SQLite (Rust side only).
 - [Storage and migrations](Storage-and-migrations): the database, its versions and the Rust commands
 - [Owner checks](Owner-checks): what only a person at the desktop can verify
 
-## Status (2026-12-16)
+## Status (2026-12-17)
 
 | Milestone | State |
 |---|---|
@@ -19,7 +19,7 @@ Tauri 2, React 19, TypeScript, Vite and SQLite (Rust side only).
 | M05 drills | not started |
 | M06 training | table, scoring, review, setup, history, showdown, keyboard and SQLite persistence built; history still reads localStorage |
 | M07 statistics | not started |
-| M08 engine integration | client, solve form, saved runs and comparison built; jobs, cancel and resume wait for engine M09; batch UI (issue 28) open |
+| M08 engine integration | client, solve form, batches, saved runs and comparison built; jobs, cancel and resume wait for engine M09 |
 | M09 advanced analysis | not started |
 
 ## Rules the app keeps
@@ -31,5 +31,5 @@ Tauri 2, React 19, TypeScript, Vite and SQLite (Rust side only).
 ## What is not verified
 The Rust side (SQLite commands, the engine process runner) was written and formatted but never
 compiled in the sessions that wrote it. The owner runs `npm run test:rust` and the desktop checks;
-see [Owner checks](Owner-checks). The front end has 500 passing tests (Vitest, with axe for
+see [Owner checks](Owner-checks). The front end has 512 passing tests (Vitest, with axe for
 accessibility).
