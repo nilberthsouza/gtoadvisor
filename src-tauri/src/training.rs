@@ -14,6 +14,9 @@ pub struct NewTrainingSession {
     pub id: String,
     /// Seed, randomness mode and the spot, as the interface needs to rebuild the session.
     pub configuration: Value,
+    /// The drill being played; ignored when it no longer exists.
+    #[serde(default)]
+    pub drill_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize)]
@@ -101,8 +104,13 @@ impl Database {
         session: &NewTrainingSession,
     ) -> Result<(), DatabaseError> {
         self.connection().execute(
-            "INSERT INTO training_sessions (id, configuration_snapshot) VALUES (?1, ?2)",
-            params![session.id, json_text(&session.configuration)],
+            "INSERT INTO training_sessions (id, configuration_snapshot, drill_id)
+             VALUES (?1, ?2, (SELECT id FROM drills WHERE id = ?3))",
+            params![
+                session.id,
+                json_text(&session.configuration),
+                session.drill_id
+            ],
         )?;
         Ok(())
     }

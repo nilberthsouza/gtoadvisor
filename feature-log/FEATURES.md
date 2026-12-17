@@ -478,3 +478,8 @@
 - Range Builder evaluation offers saved solver runs (first decision) as references, labelled as solver output with their convergence (issue 6).
 - `npm run screenshots` regenerates docs/screenshots with headless Edge and sample data (issue 10).
 - Lock frame redrawn in two tones so it shows on painted and no-data cells; verified in the browser (issue 32). EV checkbox in Analyze no longer drawn as a chip.
+
+## 2026-12-17 M05 Drills management
+- Drills section: create, edit, duplicate, delete (confirmed), reorder, tags with colors, ALL/ANY filter, sort, search, play (issue 23).
+- "Save as drill" in the session setup; sessions record the drill they played (issue 24). The configuration holds what the trainer can vary today: spot, randomness, seed.
+- Versioned JSON export and import; database backup and restore in Settings > Storage (issue 25).

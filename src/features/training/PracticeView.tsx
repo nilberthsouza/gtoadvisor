@@ -16,6 +16,7 @@ import {
   type OpenSession,
   type TrainingClient,
 } from "../../database/training";
+import type { DrillDraft } from "../../core/drills/drill";
 import { useSingleKeyPreference } from "../../shortcuts/preference";
 import { ProvenanceLine } from "../range-viewer/ProvenanceLine";
 import {
@@ -214,11 +215,20 @@ function replay(stored: OpenSession): Session {
 export function PracticeView({
   seed,
   training = trainingClient,
+  drill,
+  onSaveDrill,
 }: {
   seed?: number;
   training?: TrainingClient;
+  /** A saved drill to play: its configuration replaces the last setup used. */
+  drill?: DrillDraft;
+  onSaveDrill?: (name: string, setup: Setup) => Promise<void>;
 }) {
-  const [setup, setSetup] = useState(loadSetup);
+  const [setup, setSetup] = useState<Setup>(() =>
+    drill ? { rng: drill.configuration.rng, seed: drill.configuration.seed } : loadSetup(),
+  );
+  // Sessions started after changing the setup no longer belong to the drill.
+  const [playing, setPlaying] = useState(drill);
   const [session, setSession] = useState<Session>(() =>
     begin(newSessionId(), setup.seed ?? seed ?? randomSeed(), setup.rng, 1),
   );
@@ -309,6 +319,7 @@ export function PracticeView({
           seed: sessionSeed,
           rng,
           spot: SPOT_TITLE,
+          ...(playing && { drill: { id: playing.id, name: playing.name } }),
         });
       }
       await training.record({
@@ -341,6 +352,7 @@ export function PracticeView({
     started.current.add(stored.id);
     setResumable(null);
     setReviewing(false);
+    setPlaying(stored.configuration.drill && { ...drill!, ...stored.configuration.drill });
     setSession(replay(stored));
   };
   const restart = (number: number) => {
@@ -354,6 +366,7 @@ export function PracticeView({
       enqueue(() => training.finish(finished));
     }
     setResumable(null);
+    setPlaying(undefined);
     saveSetup(next);
     setSetup(next);
     moveFocus.current = true;
@@ -392,6 +405,7 @@ export function PracticeView({
   return (
     <Stack>
       <div className="toolbar">
+        {playing && <span>{`Drill: ${playing.name}`}</span>}
         <span>{`Hand ${session.number}`}</span>
         <span>{`Seed ${session.seed}`}</span>
         <span>{`Randomness: ${MODE_NAMES[session.rng]}`}</span>
@@ -410,6 +424,7 @@ export function PracticeView({
           setup={setup}
           onStart={startSession}
           onCancel={() => setSettingUp(false)}
+          onSaveDrill={onSaveDrill}
         />
       )}
       <Table

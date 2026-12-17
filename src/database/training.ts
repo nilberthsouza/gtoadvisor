@@ -10,6 +10,8 @@ export interface SessionConfiguration {
   seed: number;
   rng: "off" | "high" | "low";
   spot: string;
+  /** The drill being played, as it was when the session started. */
+  drill?: { id: string; name: string };
 }
 
 /** Mirrors `TrainingDecision` in Rust. */
@@ -91,8 +93,9 @@ export function createTrainingClient(
 ): TrainingClient {
   return {
     async start(id, configuration) {
+      const drillId = configuration.drill?.id;
       await invoke("start_training_session", {
-        session: { id, configuration },
+        session: { id, configuration, ...(drillId && { drillId }) },
       });
     },
     async record(decision) {

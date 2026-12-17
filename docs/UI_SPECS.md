@@ -29,7 +29,7 @@ shortcuts off.
 ## Navigation
 Study, Practice, Analyze, Range Builder, Solutions, Drills, Settings, in a left sidebar. The app
 opens on Study. Choosing a section marks it with `aria-current` and moves focus to its heading.
-Unbuilt sections say "Not available yet." Storage status is under Settings; storage failures are
+Storage status is under Settings; storage failures are
 announced on every section.
 
 ## Layouts

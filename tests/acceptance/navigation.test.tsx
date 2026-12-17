@@ -40,12 +40,6 @@ describe("M01: main navigation", () => {
     expect(document.body).toHaveFocus();
   });
 
-  it("says that unbuilt sections are not available yet", () => {
-    const nav = renderApp();
-    fireEvent.click(nav.getByRole("button", { name: "Drills" }));
-    expect(screen.getByText("Not available yet.")).toBeInTheDocument();
-  });
-
   it("offers a skip link to the content", () => {
     renderApp();
     const link = screen.getByRole("link", { name: "Skip to content" });

@@ -32,6 +32,9 @@ Regenerate them with `npm run screenshots` (needs Microsoft Edge).
 **Analyze: postflop spot, bet sizes, ranges, batch and run settings for the solver**
 ![Analyze form with a single-raised pot preset, bet sizes, range pickers and run settings](docs/screenshots/analyze.png)
 
+**Drills: saved training configurations with tags, filters and export (sample data)**
+![Two saved drills with colored tags, tag filters and play, edit, duplicate and export buttons](docs/screenshots/drills.png)
+
 **Solution library**
 ![Solution list with filters, favorites and provenance](docs/screenshots/solutions.png)
 

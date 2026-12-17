@@ -56,15 +56,37 @@ const solutions = [
   }),
 ];
 
+const drill = (id, name, description, tags, patch) => ({
+  id,
+  name,
+  description,
+  configuration: { version: 1, spot: "sample-btn-co-3bet", rng: "off", seed: null },
+  tags,
+  handsPlayed: 0,
+  averageScore: null,
+  ...patch,
+});
+const drills = [
+  drill("d1", "Flop c-bets", "Sample drill: play the flop in position.", [
+    { name: "flop", color: "green" },
+    { name: "3-bet pot", color: "purple" },
+  ], { handsPlayed: 24, averageScore: 0.81 }),
+  drill("d2", "Repeatable deals", "Sample drill with a fixed seed.", [{ name: "flop", color: "green" }], {
+    configuration: { version: 1, spot: "sample-btn-co-3bet", rng: "high", seed: 42 },
+  }),
+];
+
 // Runs in the page before the app: the answers of the Rust commands.
 const backend = `
 localStorage.clear();
 const solutions = ${JSON.stringify(solutions)};
+const drills = ${JSON.stringify(drills)};
 window.__TAURI_INTERNALS__ = {
   invoke: async (command) => {
     if (command === "database_status")
       return { path: "C:/data/gtoadvisor.db", schemaVersion: 5, integrityOk: true };
     if (command === "list_solutions") return solutions;
+    if (command === "list_drills") return drills;
     if (command === "list_ranges" || command === "list_solver_runs") return [];
     if (command === "open_training_session") return null;
     return undefined;
@@ -106,6 +128,7 @@ const scenes = {
     select.dispatchEvent(new Event("change", { bubbles: true })); await wait();`,
   solutions: `await section("Solutions");`,
   analyze: `await section("Analyze");`,
+  drills: `await section("Drills");`,
 };
 
 const children = [];

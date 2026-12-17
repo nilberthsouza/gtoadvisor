@@ -15,20 +15,39 @@ interface Props {
   setup: Setup;
   onStart: (setup: Setup) => void;
   onCancel: () => void;
+  onSaveDrill?: (name: string, setup: Setup) => Promise<void>;
 }
 
-export function SetupPanel({ setup, onStart, onCancel }: Props) {
+export function SetupPanel({ setup, onStart, onCancel, onSaveDrill }: Props) {
   const [rng, setRng] = useState(setup.rng);
   const [seed, setSeed] = useState(setup.seed === null ? "" : String(setup.seed));
   const [error, setError] = useState<string | null>(null);
 
-  const start = () => {
+  const [name, setName] = useState("");
+  const [saved, setSaved] = useState("");
+
+  const read = (): Setup | null => {
     const text = seed.trim();
     if (text !== "" && !(/^-?\d+$/.test(text) && Number.isSafeInteger(Number(text)))) {
       setError("Seed must be a whole number.");
-      return;
+      return null;
     }
-    onStart({ rng, seed: text === "" ? null : Number(text) });
+    return { rng, seed: text === "" ? null : Number(text) };
+  };
+
+  const start = () => {
+    const next = read();
+    if (next) onStart(next);
+  };
+
+  const saveDrill = () => {
+    const next = read();
+    if (!next) return;
+    if (name.trim() === "") return setError("A drill needs a name.");
+    onSaveDrill!(name.trim(), next).then(
+      () => setSaved(`Saved drill ${name.trim()}`),
+      (reason) => setError(String(reason)),
+    );
   };
 
   return (
@@ -48,6 +67,13 @@ export function SetupPanel({ setup, onStart, onCancel }: Props) {
           setError(null);
         }}
       />
+      {onSaveDrill && (
+        <div className="toolbar">
+          <TextField label="Drill name" value={name} onChange={(e) => setName(e.target.value)} />
+          <Button onClick={saveDrill}>Save as drill</Button>
+          <span role="status">{saved}</span>
+        </div>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="toolbar">
         <Button variant="primary" onClick={start}>

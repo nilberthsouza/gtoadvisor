@@ -1,4 +1,6 @@
+pub mod backup;
 pub mod database;
+pub mod drills;
 pub mod engine;
 pub mod ranges;
 pub mod solutions;
@@ -8,6 +10,7 @@ pub mod training;
 use std::sync::Mutex;
 
 use database::{Database, DatabaseError, DatabaseStatus};
+use drills::{NewDrill, StoredDrill};
 use ranges::{NewRange, StoredRange};
 use solutions::{SolutionQuery, SolutionSummary};
 use solver_runs::{NewSolverRun, SolverRunSummary, StoredSolverRun};
@@ -26,6 +29,15 @@ impl AppDatabase {
         let db = self.0.as_ref().map_err(Clone::clone)?;
         let db = db.lock().map_err(|_| "database lock poisoned".to_owned())?;
         operation(&db).map_err(|e| e.to_string())
+    }
+
+    fn run_mut<T>(
+        &self,
+        operation: impl FnOnce(&mut Database) -> Result<T, DatabaseError>,
+    ) -> Result<T, String> {
+        let db = self.0.as_ref().map_err(Clone::clone)?;
+        let mut db = db.lock().map_err(|_| "database lock poisoned".to_owned())?;
+        operation(&mut db).map_err(|e| e.to_string())
     }
 }
 
@@ -130,6 +142,36 @@ fn delete_solver_run(db: State<'_, AppDatabase>, solution_id: String) -> Result<
     db.run(|db| db.delete_solver_run(&solution_id))
 }
 
+#[tauri::command]
+fn list_drills(db: State<'_, AppDatabase>) -> Result<Vec<StoredDrill>, String> {
+    db.run(Database::list_drills)
+}
+
+#[tauri::command]
+fn save_drills(db: State<'_, AppDatabase>, drills: Vec<NewDrill>) -> Result<(), String> {
+    db.run(|db| db.save_drills(&drills))
+}
+
+#[tauri::command]
+fn delete_drill(db: State<'_, AppDatabase>, id: String) -> Result<(), String> {
+    db.run(|db| db.delete_drill(&id))
+}
+
+#[tauri::command]
+fn reorder_drills(db: State<'_, AppDatabase>, ids: Vec<String>) -> Result<(), String> {
+    db.run(|db| db.reorder_drills(&ids))
+}
+
+#[tauri::command]
+fn backup_database(db: State<'_, AppDatabase>, path: String) -> Result<(), String> {
+    db.run(|db| db.backup_to(std::path::Path::new(&path)))
+}
+
+#[tauri::command]
+fn restore_database(db: State<'_, AppDatabase>, path: String) -> Result<(), String> {
+    db.run_mut(|db| db.restore_from(std::path::Path::new(&path)))
+}
+
 /// Runs the engine on one request and returns its messages, one per line. Blocking work runs off
 /// the main thread so the window stays responsive.
 #[tauri::command]
@@ -170,7 +212,13 @@ pub fn run() {
             save_solver_run,
             list_solver_runs,
             load_solver_run,
-            delete_solver_run
+            delete_solver_run,
+            list_drills,
+            save_drills,
+            delete_drill,
+            reorder_drills,
+            backup_database,
+            restore_database
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GTOAdvisor");
