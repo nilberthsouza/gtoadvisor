@@ -473,3 +473,8 @@
 - Tests executed: eslint, tsc, vitest (512 passed, 5 skipped), real engine integration (5 passed)
 - Known limitations: no sweep of bet sizes (`streets`) or random boards by count; the dry run of a boards batch examines only the first board
 - Next dependency: owner desktop checks; engine M09 for jobs
+
+## 2026-12-17 M04 leftovers
+- Range Builder evaluation offers saved solver runs (first decision) as references, labelled as solver output with their convergence (issue 6).
+- `npm run screenshots` regenerates docs/screenshots with headless Edge and sample data (issue 10).
+- Lock frame redrawn in two tones so it shows on painted and no-data cells; verified in the browser (issue 32). EV checkbox in Analyze no longer drawn as a chip.

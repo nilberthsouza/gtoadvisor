@@ -167,7 +167,7 @@ function Shell({
               runs={solverRuns}
             />
           ) : section === "Range Builder" ? (
-            <RangeBuilder ranges={ranges} strategies={strategies} />
+            <RangeBuilder ranges={ranges} strategies={strategies} solverRuns={solverRuns} />
           ) : section === "Solutions" ? (
             <SolutionLibrary client={solutions} />
           ) : section === "Settings" ? (

@@ -36,6 +36,7 @@ import { HandDetail } from "../range-viewer/HandDetail";
 import { RangeMatrix } from "../range-viewer/RangeMatrix";
 import { RangeSummary } from "../range-viewer/RangeSummary";
 import { rangeClient, type RangeClient } from "../../database/ranges";
+import type { SolverRunClient } from "../../database/solver-runs";
 import { sampleProvider } from "../../services/sample-strategies";
 import type { LoadedStrategy, StrategyProvider } from "../../services/strategy-provider";
 import { ExportDialog } from "../range-viewer/ExportDialog";
@@ -96,9 +97,10 @@ interface State {
 interface Props {
   ranges?: RangeClient;
   strategies?: StrategyProvider;
+  solverRuns?: SolverRunClient;
 }
 
-export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider }: Props) {
+export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider, solverRuns }: Props) {
   const [state, setState] = useState<State>(() => ({
     history: createHistory(draftFrom({ actions: [...START_ACTIONS], hands: {} })),
     undone: [],
@@ -481,6 +483,7 @@ export function RangeBuilder({ ranges = rangeClient, strategies = sampleProvider
         <EvaluatePanel
           strategy={toStrategy(draft)}
           provider={strategies}
+          runs={solverRuns}
           ranges={ranges}
           spot={source ?? { position: null, stackBb: null }}
           onSelect={setHand}
