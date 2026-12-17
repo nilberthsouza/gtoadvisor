@@ -50,3 +50,19 @@ Node 24, Rust (version in `rust-toolchain.toml`), MSVC build tools and WebView2 
     npm run tauri dev      # run the desktop app
     npm run check          # lint, typecheck, tests, web build, Rust tests
     npm run tauri build    # installer
+
+## Releasing
+1. Set the new version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` (and its entry in
+   `src-tauri/Cargo.lock`) and `package.json` (`npm version <x.y.z> --no-git-tag-version`), then
+   merge to `main`.
+2. Tag that commit and push the tag:
+
+        git tag v<x.y.z>
+        git push origin v<x.y.z>
+
+3. The Release workflow builds the `.msi` and `.exe` installers on Windows and attaches them to a
+   draft release. Test the installers, edit the notes and publish the draft on GitHub.
+
+Running the workflow by hand from a branch (Actions > Release > Run workflow) only builds: the
+installers are kept as a workflow artifact and no release is created. The installers are not
+code-signed, so Windows SmartScreen warns on first run. The solver is not included.

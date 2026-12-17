@@ -483,3 +483,6 @@
 - Drills section: create, edit, duplicate, delete (confirmed), reorder, tags with colors, ALL/ANY filter, sort, search, play (issue 23).
 - "Save as drill" in the session setup; sessions record the drill they played (issue 24). The configuration holds what the trainer can vary today: spot, randomness, seed.
 - Versioned JSON export and import; database backup and restore in Settings > Storage (issue 25).
+
+## 2026-12-17 Release workflow
+- A `v*` tag builds the Windows installers and attaches them to a draft release (.github/workflows/release.yml); README has the steps. No release has been tagged or published.
