@@ -89,6 +89,8 @@ window.__TAURI_INTERNALS__ = {
     if (command === "list_drills") return drills;
     if (command === "list_ranges" || command === "list_solver_runs") return [];
     if (command === "open_training_session") return null;
+    if (command === "engine_locate")
+      return location.search === "?engine" ? "C:/GTOAdvisor/gtoadvisor-engine.exe" : null;
     return undefined;
   },
 };`;
@@ -129,6 +131,7 @@ const scenes = {
   solutions: `await section("Solutions");`,
   analyze: `await section("Analyze");`,
   drills: `await section("Drills");`,
+  "starter-pack": `await click(all("summary").find((s) => /Edit spots/.test(s.textContent)));`,
 };
 
 const children = [];
@@ -210,7 +213,9 @@ try {
   const only = process.argv.slice(2);
   for (const [name, script] of Object.entries(scenes)) {
     if (only.length > 0 && !only.includes(name)) continue;
-    await send("Page.navigate", { url: `http://localhost:${PORT}` });
+    await send("Page.navigate", {
+      url: `http://localhost:${PORT}${name === "starter-pack" ? "/?engine" : ""}`,
+    });
     await sleep(500);
     await until("the app", () => evaluate(`!!document.querySelector("nav button")`));
     await evaluate(`(async () => { ${helpers} ${script} await wait(400); })()`);

@@ -491,3 +491,11 @@
 - Files changed: site/*, .github/workflows/pages.yml
 - Tests executed: build, eslint on site/, local links, 375 px overflow and images on all pages
 - Known limitations: no GitHub release exists yet; the maturity levels are a manual assessment
+
+## [2026-12-17] Engine autodetection and starter pack
+- Repository: gtoadvisor
+- Status: built; the Rust search compiles and runs only in CI, the desktop window is not checked by hand
+- Description: the app finds the engine by itself and offers an editable set of postflop solves that runs on command, skipping what exceeds the memory budget.
+- Files changed: src-tauri/src/{engine,lib}.rs, src/engine-client/{locate,starter-pack}.ts, src/features/analyze/{StarterPack,AnalyzeView}.tsx, src/app/App.tsx, site, docs
+- Tests created: tests/unit/starter-pack.test.ts, tests/acceptance/starter-pack.test.tsx, two in src-tauri/tests/engine.rs
+- Tests executed: eslint, tsc, vitest (542 passed), rustfmt; the whole default pack against the real engine (6 of 6 spots)
