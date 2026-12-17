@@ -384,3 +384,92 @@
 - Acceptance criteria: each action edit is one undo step; locked combos hold; imported ranges are never overwritten
 - Known limitations: the reference cannot come from the Solutions library, which stores no ranges (issue 6); cargo test and the desktop app not run
 - Next dependency: owner runs `npm run test:rust` and the desktop checks
+
+## [2026-12-16] M06: showdown evaluator and pot settlement (issue 14)
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: COMPLETE
+- Description: 5 to 7 card hand evaluator (categories, kickers, wheel, best five of seven), showdown settlement with exact split pots in bb (no odd chips), used by the hand terminal and shown in the practice result line. No EV is derived (BR-6).
+- Files changed: src/core/training/showdown.ts (new), src/core/training/hand.ts (showdownOf), src/features/training/PracticeView.tsx
+- Tests created: tests/unit/training/showdown.test.ts (16)
+- Tests executed: eslint, tsc, vitest training suites (95 passed)
+- Acceptance criteria: higher category wins, kickers decide, equal hands split the pot, chips are conserved
+- Known limitations: side pots do not exist heads-up with equal stacks committed; pot is split in fractional bb
+- Next dependency: issue 18 (SQLite persistence, Rust tests the owner runs), issue 19/20 shortcuts
+
+## [2026-12-16] M06: trainer keyboard shortcuts (issue 20, keys part)
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: PARTIAL (keys done; manual screen reader pass noted for the owner)
+- Description: F X C B R A answer the decision, N next hand, Shift+R repeat, Space opens the review; every action button carries aria-keyshortcuts; keys follow the single-key preference and yield to typing and dialogs. A key with no matching action falls through (F still toggles focus mode).
+- Files changed: src/features/training/PracticeView.tsx
+- Tests created: tests/acceptance/practice-keys.test.tsx (4)
+- Tests executed: eslint, tsc, vitest (420 passed)
+- Known limitations: B and R pick the first bet or raise size when several exist; screen reader pass not done
+- Next dependency: issue 18 (SQLite persistence)
+
+## [2026-12-16] M06: training persistence in SQLite (issue 18)
+- Repository: gtoadvisor
+- Milestone: M06
+- Status: PARTIAL (code and tests written; Rust never compiled in a Claude session; owner runs `npm run test:rust`)
+- Description: migration 0004 (hand number, branch, sequence, node path, score on training_decisions; decisions immutable); Rust commands start_training_session, record_training_decision, finish_training_session, open_training_session; TS client; the trainer records every hero decision in order, shows an alert when a write fails, and offers "Resume saved session" which replays the newest hand from the seed and the stored actions. Session configuration snapshot stays immutable (BR-8).
+- Files changed: src-tauri/migrations/0004_training_decisions.sql, src-tauri/src/{training,lib,database}.rs, src/database/training.ts, src/app/App.tsx, src/features/training/PracticeView.tsx
+- Tests created: src-tauri/tests/training.rs (8, not run), tests/unit/training-client.test.ts (4), tests/acceptance/practice-persistence.test.tsx (4)
+- Tests executed: eslint, tsc, vitest (428 passed), cargo fmt --check
+- Known limitations: resume restores the newest hand's last branch only, not earlier branches or the history; sessions are finished only when a new session starts; the history panel and statistics still read localStorage
+- Next dependency: owner runs `npm run test:rust` and a desktop check (play, close, reopen, resume)
+
+## [2026-12-16] M08 slice a: engine client (issue 26)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: PARTIAL (client, validation and mock done; Rust process runner never compiled; no UI yet)
+- Description: contract 1.x schemas copied; every engine line validated; solve and estimate client with progress, batch items and cancel; mock engine; `engine_run` Tauri command spawning the engine process.
+- Files changed: src/engine-client/*, src-tauri/src/{engine,lib}.rs, docs/ENGINE_INTEGRATION.md
+- Tests created: tests/unit/engine-{messages,client,tauri}.test.ts (25), src-tauri/tests/engine.rs (3, not run; one runs the real engine only when GTOADVISOR_ENGINE is set)
+- Tests executed: eslint, tsc, vitest engine suites (25 passed), cargo fmt
+- Known limitations: results are not stored yet; no live progress (engine returns all lines at the end); engine is found by env var or PATH
+- Next dependency: issue 27 solve form; issue 29 persistence and jobs; owner decides how the engine is bundled
+
+## [2026-12-16] M08 slice b: postflop solve form (issue 27)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: PARTIAL (form, estimate and run done; results not saved, no jobs; depends on the Rust runner the owner compiles)
+- Description: the Analyze section builds a postflop solve request: presets (small, standard, large, geometric × SRP, 3-bet, 4-bet, mirroring the engine), board, pot, stack, rake, bet and raise sizes, max aggressions, ranges chosen from the built-in and saved ones (weight = how often the hand does not fold), iterations, seed, target exploitability and memory budget. "Estimate size" runs the dry run and shows nodes and memory; "Solve" shows progress, cancel, and a result summary that never calls a run converged unless the engine says so.
+- Files changed: src/engine-client/{solve-request,index}.ts, src/features/analyze/AnalyzeView.tsx, src/app/App.tsx
+- Tests created: tests/unit/solve-request.test.ts (17), tests/acceptance/analyze-solve.test.tsx (8, with axe)
+- Tests executed: eslint, tsc, vitest (478 passed)
+- Known limitations: one size set for every street and both players; BTN vs BB only; the result is shown, not stored or inspectable by node (issue 29, 30); the engine only runs in the desktop app and needs GTOADVISOR_ENGINE or the PATH
+- Next dependency: issue 29 (store results with job, algorithm, version, seed, iterations; history)
+
+## [2026-12-16] M08 slice c: store solver runs and history (issue 29, part)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: PARTIAL (storage and history done; Rust never compiled; process management, re-attach and resume wait for engine M09, which does not implement status, pause, resume or cancel yet)
+- Description: migration 0005; a finished run is saved automatically as a solution (local_simulation / solver_output) with its job (request), result metadata (algorithm, version, iterations, seed, time, convergence) and strategies (BR-2, BR-3). Partial stays partial and is never converged; only cfr, cfr_plus and dcfr results are stored (a mock is refused, in the client and in Rust). Saving again replaces the run. The Analyze section lists saved runs, opens one (no engine call) and deletes one; the runs also show in the Solutions library.
+- Files changed: src-tauri/migrations/0005_solver_runs.sql, src-tauri/src/{solver_runs,lib,database}.rs, src/database/solver-runs.ts, src/features/analyze/AnalyzeView.tsx, src/app/App.tsx, src/engine-client/mock.ts
+- Tests created: src-tauri/tests/solver_runs.rs (7, not run), tests/unit/solver-runs-client.test.ts (3), tests/acceptance/analyze-history.test.tsx (6)
+- Tests executed: eslint, tsc, vitest (487 passed), cargo fmt --check
+- Known limitations: strategies are stored in the database (data_path 'embedded'), not in files; cancel only stops waiting for the engine process answer, it does not stop the process; no pause or resume; a cancelled job of a partial run is stored as 'cancelled'
+- Next dependency: engine M09 (jobs, checkpoints) for re-attach, cancel and resume; issue 30 (comparison)
+
+## [2026-12-16] M08 slice d: compare saved solver runs (issue 30)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: COMPLETE for what the engine delivers today (strategy and per-action EV by node path; engine issue 35 is closed)
+- Description: pick two saved runs in Analyze and compare them. The panel lists what differs in the setup (board, pot, stack, rake, bet sizes, range sizes, algorithm, iterations, seed), flags partial, not converged and unknown-convergence runs, and compares strategies hand by hand on the nodes both runs reach (mean of half the summed frequency differences, hands weighted equally), with per-action means and the nodes only one run reaches. EV difference (B minus A) appears only where both runs computed EV; otherwise it says so. Nodes with different actions are listed but not given a difference (BR-6).
+- Files changed: src/engine-client/compare-runs.ts, src/features/analyze/AnalyzeView.tsx
+- Tests created: tests/unit/compare-runs.test.ts (9), tests/acceptance/analyze-compare.test.tsx (4, with axe)
+- Tests executed: eslint, tsc, vitest (500 passed)
+- Known limitations: no weighting by range or reach probability, so the figure is a hand-by-hand distance and not an EV loss; the table shows the 50 most different nodes; runs whose EV was not requested (`ev: true`) show no EV; comparison of a run with a mock or heuristic strategy is not offered (only solver runs are stored)
+- Next dependency: none for M08 slice d; engine M09 for jobs
+
+## [2026-12-17] M08 slice e: batch solves and EV on the first decisions (issues 28, 30)
+- Repository: gtoadvisor
+- Milestone: M08
+- Status: COMPLETE (checked against a prebuilt engine binary; the desktop app still not run)
+- Description: the Analyze form solves a list of boards or sweeps the effective stack or the rake; each item is stored as its own run, with the single request that reproduces it, and a failed item does not stop the rest. A checkbox (on by default) asks for EV at the first decision, after a check and after each bet size, so saved runs can be compared on EV; with it on, other nodes are not reported.
+- Files changed: src/engine-client/solve-request.ts, src/features/analyze/AnalyzeView.tsx
+- Tests created: cases in tests/unit/solve-request.test.ts and tests/acceptance/analyze-solve.test.tsx; tests/integration/engine-real.test.ts (5, runs only with GTOADVISOR_ENGINE)
+- Tests executed: eslint, tsc, vitest (512 passed, 5 skipped), real engine integration (5 passed)
+- Known limitations: no sweep of bet sizes (`streets`) or random boards by count; the dry run of a boards batch examines only the first board
+- Next dependency: owner desktop checks; engine M09 for jobs

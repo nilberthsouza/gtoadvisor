@@ -5,6 +5,11 @@ import { Stack } from "../components/Stack";
 import { Tooltip } from "../components/Tooltip";
 import type { DatabaseStatus } from "../database/client";
 import { rangeClient, type RangeClient } from "../database/ranges";
+import { engineClient } from "../engine-client";
+import type { EngineClient } from "../engine-client/client";
+import { AnalyzeView } from "../features/analyze/AnalyzeView";
+import { solverRunClient, type SolverRunClient } from "../database/solver-runs";
+import { trainingClient, type TrainingClient } from "../database/training";
 import { solutionClient, type SolutionClient } from "../database/solutions";
 import { RangeBuilder } from "../features/range-builder/RangeBuilder";
 import { PracticeView } from "../features/training/PracticeView";
@@ -24,6 +29,9 @@ interface Props {
   solutions?: SolutionClient;
   strategies?: StrategyProvider;
   ranges?: RangeClient;
+  training?: TrainingClient;
+  engine?: EngineClient;
+  solverRuns?: SolverRunClient;
   /** Fixes the dealing of the trainer, for tests. */
   trainerSeed?: number;
 }
@@ -33,6 +41,9 @@ export function App({
   solutions = solutionClient,
   strategies = sampleProvider,
   ranges = rangeClient,
+  training = trainingClient,
+  engine = engineClient,
+  solverRuns = solverRunClient,
   trainerSeed,
 }: Props) {
   const [singleKeys, setSingleKeys] = useSingleKeyPreference();
@@ -43,6 +54,9 @@ export function App({
         solutions={solutions}
         strategies={strategies}
         ranges={ranges}
+        training={training}
+        engine={engine}
+        solverRuns={solverRuns}
         trainerSeed={trainerSeed}
         singleKeys={singleKeys}
         onSingleKeysChange={setSingleKeys}
@@ -55,6 +69,9 @@ interface ShellProps extends Props {
   solutions: SolutionClient;
   strategies: StrategyProvider;
   ranges: RangeClient;
+  training: TrainingClient;
+  engine: EngineClient;
+  solverRuns: SolverRunClient;
   singleKeys: boolean;
   onSingleKeysChange: (enabled: boolean) => void;
 }
@@ -64,6 +81,9 @@ function Shell({
   solutions,
   strategies,
   ranges,
+  training,
+  engine,
+  solverRuns,
   trainerSeed,
   singleKeys,
   onSingleKeysChange,
@@ -115,7 +135,11 @@ function Shell({
           <h2 ref={heading} tabIndex={-1}>
             {section}
           </h2>
-          <Tooltip text={singleKeys ? "Hide the navigation (F)" : "Hide the navigation"}>
+          <Tooltip
+            text={
+              singleKeys ? "Hide the navigation (F)" : "Hide the navigation"
+            }
+          >
             <Button
               aria-pressed={focusMode}
               aria-keyshortcuts={singleKeys ? "F" : undefined}
@@ -134,7 +158,14 @@ function Shell({
           {section === "Study" ? (
             <RangeViewer provider={strategies} ranges={ranges} />
           ) : section === "Practice" ? (
-            <PracticeView seed={trainerSeed} />
+            <PracticeView seed={trainerSeed} training={training} />
+          ) : section === "Analyze" ? (
+            <AnalyzeView
+              engine={engine}
+              provider={strategies}
+              ranges={ranges}
+              runs={solverRuns}
+            />
           ) : section === "Range Builder" ? (
             <RangeBuilder ranges={ranges} strategies={strategies} />
           ) : section === "Solutions" ? (

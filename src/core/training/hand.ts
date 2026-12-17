@@ -2,7 +2,12 @@
 // a new hand that remembers the one before it, which is what makes repeating a hand and trying
 // another action cheap and exact (TRAINING_UI.md, "Paths").
 
-import { frequenciesFor, type Action, type Frequencies } from "../ranges/strategy";
+import { settleShowdown, type ShowdownResult } from "./showdown";
+import {
+  frequenciesFor,
+  type Action,
+  type Frequencies,
+} from "../ranges/strategy";
 import type { Provenance } from "../solutions/provenance";
 import {
   applyAction,
@@ -18,7 +23,13 @@ import {
 import { comboOf, DECK, type Card } from "./cards";
 import type { NodeReference, NodeStrategyProvider, Player } from "./provider";
 import { pickAction, rollFor, shuffled, type RngMode } from "./rng";
-import { decisionScore, handLabel, handScore, scoreCategory, type Category } from "./score";
+import {
+  decisionScore,
+  handLabel,
+  handScore,
+  scoreCategory,
+  type Category,
+} from "./score";
 
 export interface HandConfig {
   seed: number;
@@ -48,6 +59,18 @@ export interface Decision {
   score: number | null;
   category: Category | null;
   reference: { label: string; provenance: Provenance };
+}
+
+/** Who wins the pot when the hand reached showdown; null for any other ending. */
+export function showdownOf(hand: Hand): ShowdownResult | null {
+  if (hand.state.over?.kind !== "showdown") return null;
+  return settleShowdown({
+    hero: hand.hero,
+    villain: hand.villain,
+    board: hand.state.fullBoard.slice(0, 5),
+    pot: hand.state.pot,
+    stacks: hand.state.stacks,
+  });
 }
 
 export type HandStatus = "heroToAct" | "fold" | "showdown" | "noReference";
@@ -84,14 +107,40 @@ function advance(hand: Hand): Hand {
     }
     const path = nodePath(state);
     const player = state.toAct;
-    const reference = config.provider.at({ player, path, board: boardOf(state) });
-    if (!reference) return { ...hand, state, status: "noReference", pending: null, endedAt: path };
+    const reference = config.provider.at({
+      player,
+      path,
+      board: boardOf(state),
+    });
+    if (!reference)
+      return {
+        ...hand,
+        state,
+        status: "noReference",
+        pending: null,
+        endedAt: path,
+      };
     if (player === "hero") {
-      return { ...hand, state, status: "heroToAct", pending: reference, endedAt: null };
+      return {
+        ...hand,
+        state,
+        status: "heroToAct",
+        pending: reference,
+        endedAt: null,
+      };
     }
-    const frequencies = frequenciesFor(reference.strategy, comboOf(...hand.villain));
+    const frequencies = frequenciesFor(
+      reference.strategy,
+      comboOf(...hand.villain),
+    );
     if (!frequencies)
-      return { ...hand, state, status: "noReference", pending: null, endedAt: path };
+      return {
+        ...hand,
+        state,
+        status: "noReference",
+        pending: null,
+        endedAt: path,
+      };
     const roll = rollFor(config.seed, config.handNumber, `${path}|villain`);
     state = applyAction(
       state,
@@ -117,7 +166,10 @@ export function startHand(config: HandConfig): Hand {
   const hero = config.heroCards ?? ([deal(), deal()] as const);
   const villain = config.villainCards ?? ([deal(), deal()] as const);
   const runout = deck.slice(next, next + 5 - config.start.board.length);
-  const state = createBetState(config.start, [...config.start.board, ...runout]);
+  const state = createBetState(config.start, [
+    ...config.start.board,
+    ...runout,
+  ]);
   return advance({
     config,
     hero,
@@ -132,10 +184,14 @@ export function startHand(config: HandConfig): Hand {
 }
 
 /** The actions the hero can take now, with the reference they come from. */
-export function heroOptions(hand: Hand): { actions: Action[]; reference: NodeReference } | null {
+export function heroOptions(
+  hand: Hand,
+): { actions: Action[]; reference: NodeReference } | null {
   if (hand.status !== "heroToAct" || !hand.pending) return null;
   return {
-    actions: hand.pending.strategy.actions.filter((action) => isLegal(hand.state, action)),
+    actions: hand.pending.strategy.actions.filter((action) =>
+      isLegal(hand.state, action),
+    ),
     reference: hand.pending,
   };
 }
@@ -146,10 +202,18 @@ export function heroActed(hand: Hand, actionId: string): Hand {
   if (!options) throw new Error("It is not the hero's turn");
   const action = options.actions.find(({ id }) => id === actionId);
   if (!action) throw new Error(`The node does not offer ${actionId}`);
-  const frequencies = frequenciesFor(options.reference.strategy, comboOf(...hand.hero));
-  const score = decisionScore(options.reference.strategy.actions, frequencies, actionId, {
-    grouped: hand.config.grouped,
-  });
+  const frequencies = frequenciesFor(
+    options.reference.strategy,
+    comboOf(...hand.hero),
+  );
+  const score = decisionScore(
+    options.reference.strategy.actions,
+    frequencies,
+    actionId,
+    {
+      grouped: hand.config.grouped,
+    },
+  );
   const { state } = hand;
   const decision: Decision = {
     path: nodePath(state),
@@ -163,7 +227,10 @@ export function heroActed(hand: Hand, actionId: string): Hand {
     frequencies,
     score,
     category: scoreCategory(score),
-    reference: { label: options.reference.label, provenance: options.reference.provenance },
+    reference: {
+      label: options.reference.label,
+      provenance: options.reference.provenance,
+    },
   };
   return advance({
     ...hand,
@@ -200,7 +267,9 @@ export interface HandSummary {
 export function summarize(hand: Hand): HandSummary {
   const score = handScore(hand.decisions.map((decision) => decision.score));
   const streets = STREETS.map((street) => {
-    const decisions = hand.decisions.filter((decision) => decision.street === street);
+    const decisions = hand.decisions.filter(
+      (decision) => decision.street === street,
+    );
     if (decisions.length === 0) {
       return {
         street,
@@ -218,6 +287,8 @@ export function summarize(hand: Hand): HandSummary {
     score,
     label: handLabel(score),
     streets,
-    reference: first ? { label: first.label, provenance: first.provenance } : null,
+    reference: first
+      ? { label: first.label, provenance: first.provenance }
+      : null,
   };
 }

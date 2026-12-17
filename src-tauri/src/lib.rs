@@ -1,13 +1,18 @@
 pub mod database;
+pub mod engine;
 pub mod ranges;
 pub mod solutions;
+pub mod solver_runs;
+pub mod training;
 
 use std::sync::Mutex;
 
 use database::{Database, DatabaseError, DatabaseStatus};
 use ranges::{NewRange, StoredRange};
 use solutions::{SolutionQuery, SolutionSummary};
+use solver_runs::{NewSolverRun, SolverRunSummary, StoredSolverRun};
 use tauri::{Manager, State};
+use training::{NewTrainingSession, OpenSession, TrainingDecision};
 
 /// The open database, or why it could not be opened. A failure is shown in the UI
 /// instead of preventing the window from appearing.
@@ -76,6 +81,67 @@ fn delete_range(db: State<'_, AppDatabase>, id: String) -> Result<(), String> {
     db.run(|db| db.delete_range(&id))
 }
 
+#[tauri::command]
+fn start_training_session(
+    db: State<'_, AppDatabase>,
+    session: NewTrainingSession,
+) -> Result<(), String> {
+    db.run(|db| db.start_training_session(&session))
+}
+
+#[tauri::command]
+fn record_training_decision(
+    db: State<'_, AppDatabase>,
+    decision: TrainingDecision,
+) -> Result<(), String> {
+    db.run(|db| db.record_training_decision(&decision))
+}
+
+#[tauri::command]
+fn finish_training_session(db: State<'_, AppDatabase>, id: String) -> Result<(), String> {
+    db.run(|db| db.finish_training_session(&id))
+}
+
+#[tauri::command]
+fn open_training_session(db: State<'_, AppDatabase>) -> Result<Option<OpenSession>, String> {
+    db.run(Database::open_training_session)
+}
+
+#[tauri::command]
+fn save_solver_run(db: State<'_, AppDatabase>, run: NewSolverRun) -> Result<(), String> {
+    db.run(|db| db.save_solver_run(&run))
+}
+
+#[tauri::command]
+fn list_solver_runs(db: State<'_, AppDatabase>) -> Result<Vec<SolverRunSummary>, String> {
+    db.run(Database::list_solver_runs)
+}
+
+#[tauri::command]
+fn load_solver_run(
+    db: State<'_, AppDatabase>,
+    solution_id: String,
+) -> Result<Option<StoredSolverRun>, String> {
+    db.run(|db| db.load_solver_run(&solution_id))
+}
+
+#[tauri::command]
+fn delete_solver_run(db: State<'_, AppDatabase>, solution_id: String) -> Result<(), String> {
+    db.run(|db| db.delete_solver_run(&solution_id))
+}
+
+/// Runs the engine on one request and returns its messages, one per line. Blocking work runs off
+/// the main thread so the window stays responsive.
+#[tauri::command]
+async fn engine_run(request: serde_json::Value) -> Result<Vec<String>, String> {
+    let body = request.to_string();
+    tauri::async_runtime::spawn_blocking(move || {
+        engine::run_engine(&engine::engine_path(), &body).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -95,7 +161,16 @@ pub fn run() {
             list_ranges,
             save_range,
             update_range,
-            delete_range
+            delete_range,
+            start_training_session,
+            record_training_decision,
+            finish_training_session,
+            open_training_session,
+            engine_run,
+            save_solver_run,
+            list_solver_runs,
+            load_solver_run,
+            delete_solver_run
         ])
         .run(tauri::generate_context!())
         .expect("failed to start GTOAdvisor");
