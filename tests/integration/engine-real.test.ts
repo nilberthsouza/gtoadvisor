@@ -13,6 +13,8 @@ import {
   type SolveForm,
 } from "../../src/engine-client/solve-request";
 import type { StoredSolverRun } from "../../src/database/solver-runs";
+import { walkLine, toFlop, type Choice } from "../../src/core/ranges/preflop-line";
+import { flopRequest, walkRun } from "../../src/services/flop-solver";
 
 const program = process.env.GTOADVISOR_ENGINE;
 
@@ -124,4 +126,19 @@ describe.skipIf(!program)("the real engine", () => {
     expect(comparison.nodes.length).toBeGreaterThan(0);
     expect(comparison.evCompared).toBeGreaterThan(0);
   }, 240_000);
+
+  it("solves the flop of the Study line and can walk it", async () => {
+    const line: Choice[] = ["fold", "fold", "fold", "raise", "fold", "call"];
+    const flop = toFlop(line)!;
+    const request = flopRequest(flop, ["As", "Jh", "9d"], walkLine(line), { iterations: 2 });
+    const result = (await client.solve(request)).results[0]!;
+    const run = { strategies: result.strategies } as StoredSolverRun;
+    // Check, bet, raise, call: every decision on the way is reported.
+    const choices: string[] = [];
+    for (const kind of ["check", "bet", "raise", "call"]) {
+      const step = walkRun(run, flop, choices).steps.at(-1)!;
+      choices.push(step.actions.find((a) => a.kind === kind)!.id);
+    }
+    expect(walkRun(run, flop, choices).closed).toBe(true);
+  }, 600_000);
 });

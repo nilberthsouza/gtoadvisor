@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../components/Button";
 import { Stack } from "../components/Stack";
+import { Tabs } from "../components/Tabs";
 import { Tooltip } from "../components/Tooltip";
 import type { DatabaseStatus } from "../database/client";
 import { DEFAULT_CONFIGURATION, newDrillId, type DrillDraft } from "../core/drills/drill";
@@ -20,6 +21,7 @@ import { trainingClient, type TrainingClient } from "../database/training";
 import { solutionClient, type SolutionClient } from "../database/solutions";
 import { RangeBuilder } from "../features/range-builder/RangeBuilder";
 import { PracticeView } from "../features/training/PracticeView";
+import { PreflopStudy } from "../features/range-viewer/PreflopStudy";
 import { RangeViewer } from "../features/range-viewer/RangeViewer";
 import { SettingsView } from "../features/settings/SettingsView";
 import { SolutionLibrary } from "../features/solution-library/SolutionLibrary";
@@ -194,7 +196,17 @@ function Shell({
             onSaved={packSaved}
           />
           {section === "Study" ? (
-            <RangeViewer provider={strategies} ranges={ranges} />
+            <Tabs
+              label="Study views"
+              tabs={[
+                { id: "line", label: "Preflop line", content: <PreflopStudy engine={engine} runs={solverRuns} /> },
+                {
+                  id: "ranges",
+                  label: "My ranges",
+                  content: <RangeViewer provider={strategies} ranges={ranges} />,
+                },
+              ]}
+            />
           ) : section === "Practice" ? (
             <PracticeView
               seed={trainerSeed}

@@ -29,6 +29,7 @@ const provider = createManualProvider([
 
 async function open(source: StrategyProvider = provider) {
   render(<App loadStatus={async () => status} strategies={source} />);
+  fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
   await screen.findByRole("grid", { name: "Range matrix" });
 }
 
@@ -157,11 +158,13 @@ describe("errors and accessibility", () => {
       { id: "b", name: "Broken", data: { actions, hands: { AA: { raise: 0.5 } } } },
     ]);
     render(<App loadStatus={async () => status} strategies={broken} />);
+    fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("add up to 50%");
   });
 
   it("says when there is no strategy", async () => {
     render(<App loadStatus={async () => status} strategies={createManualProvider([])} />);
+    fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
     expect(await screen.findByText("No strategy available.")).toBeInTheDocument();
   });
 

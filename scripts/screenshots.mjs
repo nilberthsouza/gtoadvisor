@@ -109,7 +109,14 @@ const box = (re) => all("input[type=checkbox]").find((i) => re.test(i.closest("l
 `;
 
 const scenes = {
-  study: `await section("Study"); await click(cell("K8s"));`,
+  study: `await section("Study"); await click(button(/^Raise 2.5$/)); await click(cell("K8s"));`,
+  "study-flop": `await section("Study");
+    const act = (group, name) => click(all('[aria-label="' + group + '"] button').find((b) => named(b) === name));
+    await act("BTN", "Raise 2.5"); await act("SB", "Fold"); await act("BB", "Call");
+    await click(button(/^Choose flop$/));
+    for (const card of ["ace of spades", "jack of hearts", "nine of diamonds"])
+      await click(all("dialog button").find((b) => named(b) === card));
+    await click(button(/^Confirm$/));`,
   builder: `await section("Range Builder");
     for (const h of ["AA","KK","QQ","AKs","AQs","KQs","AKo","JJ","TT","AJs"]) await click(cell(h));
     await click(radio(/^Lock$/)); await click(cell("AA")); await click(cell("KK"));
@@ -124,7 +131,7 @@ const scenes = {
       if (!group) break;
       await click(group.querySelector("button"));
     }`,
-  compare: `await section("Study");
+  compare: `await section("Study"); await click(button(/^My ranges$/));
     const select = all("select").find((s) => s.labels[0]?.textContent.startsWith("Compare with"));
     select.value = select.options[1].value;
     select.dispatchEvent(new Event("change", { bubbles: true })); await wait();`,

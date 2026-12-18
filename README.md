@@ -4,18 +4,22 @@ Local-first desktop poker study platform (Tauri, React, TypeScript, SQLite). The
 the separate `gtoadvisor-engine` repository.
 
 **State:** in development. Working: solution library and a 13x13 range viewer with text
-export/import and comparison, and a range builder (painting with mixed frequencies, raise sizes,
+export/import and comparison, a 6-max
+preflop line and flop in Study (sample ranges; the flop can be solved with the engine), and a range builder (painting with mixed frequencies, raise sizes,
 locks, undo/redo, save/load, export, evaluation against a reference by frequency similarity,
 Ctrl+S) and a practice table that plays a sample hand against a labelled sample tree
-(flop and turn). Training, statistics and the solver are not built yet. The bundled ranges are
+(flop and turn). Statistics are not built yet. The bundled ranges are
 illustrative samples, not solver output.
 
 ## Screenshots
 Taken from the web interface running with illustrative sample data, not from the desktop window.
 Regenerate them with `npm run screenshots` (needs Microsoft Edge).
 
-**Study: range matrix, summary and hand detail**
-![Range matrix with action summary and the combos of K8s](docs/screenshots/study.png)
+**Study: preflop line of every seat, with the range of whoever acts (illustrative samples)**
+![Action line with a card per seat, the range matrix, summary and hand detail](docs/screenshots/study.png)
+
+**Study: the flop, with a button to solve the spot in the desktop app**
+![Action line continued on an ace, jack, nine flop with check and bet actions](docs/screenshots/study-flop.png)
 
 **Range builder: mixed frequencies, locks, undo and redo, evaluation against a reference**
 ![Range builder with a mixed range, locked combos, and an evaluation against a sample reference showing frequency similarity](docs/screenshots/builder.png)

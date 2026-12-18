@@ -10,7 +10,7 @@ import type { LoadedStrategy } from "./strategy-provider";
 /** The newest runs offered; each one is read in full. */
 const LIMIT = 20;
 
-function toAction(name: string): Action | null {
+export function toAction(name: string): Action | null {
   if (name === "fold" || name === "check" || name === "call")
     return { id: name, kind: name };
   const sized = /^(bet|raise):(\d+(?:\.\d+)?)$/.exec(name);
