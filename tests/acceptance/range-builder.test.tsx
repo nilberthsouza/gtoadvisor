@@ -403,6 +403,7 @@ describe("A11: save a built range", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
     fireEvent.click(button("Study"));
+    fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
     expect(await screen.findByText(/User-created/)).toBeInTheDocument();
     expect(screen.getByText(/Custom strategy/)).toBeInTheDocument();
     expect(screen.getAllByText(/My open/).length).toBeGreaterThan(0);

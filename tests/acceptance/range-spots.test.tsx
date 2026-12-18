@@ -18,6 +18,7 @@ const provider = createManualProvider([
 
 async function open(ranges: RangeClient = memoryRanges()) {
   render(<App loadStatus={async () => status} strategies={provider} ranges={ranges} />);
+  fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
   await screen.findByRole("grid", { name: "Range matrix" });
 }
 

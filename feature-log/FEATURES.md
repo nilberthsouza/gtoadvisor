@@ -499,3 +499,17 @@
 - Files changed: src-tauri/src/{engine,lib}.rs, src/engine-client/{locate,starter-pack}.ts, src/features/analyze/{StarterPack,AnalyzeView}.tsx, src/app/App.tsx, site, docs
 - Tests created: tests/unit/starter-pack.test.ts, tests/acceptance/starter-pack.test.tsx, two in src-tauri/tests/engine.rs
 - Tests executed: eslint, tsc, vitest (542 passed), rustfmt; the whole default pack against the real engine (6 of 6 spots)
+
+## 2026-12-17: preflop line and flop in Study
+- Status: built; checked in the browser dev server, not in the desktop window
+- Description: Study opens on a 6-max, 100 bb action line (every seat, up to the 4-bet), with a flop picker and check/bet/raise on the flop. Strategies are illustrative samples, not solver output. The former viewer is the "My ranges" tab. Turn, river and all-in are not modelled.
+- Files changed: src/core/ranges/{preflop-line,flop-line}.ts, src/services/{preflop-samples,flop-samples}.ts, src/features/range-viewer/{PreflopStudy,FlopPicker}.tsx, src/app/App.tsx, src/styles/base.css
+- Tests created: tests/acceptance/preflop-line.test.tsx; four suites now open the "My ranges" tab
+- Tests executed: eslint, tsc, vitest
+
+## 2026-12-17: solver on the flop of Study
+- Status: built; request and line checked against the real engine, the desktop window not checked by hand
+- Description: with two players on the flop, "Solve this flop" solves the spot of the line (positions, pot, stack, arriving ranges from the preflop samples), saves it as a solver run and shows it. Saved runs of the same board, pot and stack are offered too.
+- Files changed: src/services/{flop-solver,solver-reference}.ts, src/features/range-viewer/{PreflopStudy.tsx,useFlopSolver.ts}, src/app/App.tsx
+- Tests created: tests/acceptance/preflop-solver.test.tsx; one case in tests/integration/engine-real.test.ts
+- Tests executed: eslint, tsc, vitest, build, the new case against the real engine

@@ -25,6 +25,7 @@ const provider = createManualProvider([
 
 async function open(source: StrategyProvider = provider) {
   render(<App loadStatus={async () => status} strategies={source} ranges={memoryRanges()} />);
+  fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
   await screen.findByRole("button", { name: "Import range" });
 }
 
@@ -100,6 +101,7 @@ describe("import a range", () => {
     await importRange("Mine", "Call: AA");
     fireEvent.click(button("Settings"));
     fireEvent.click(button("Study"));
+    fireEvent.click(screen.getByRole("tab", { name: "My ranges" }));
     await screen.findByRole("grid", { name: "Range matrix" });
     expect(within(strategyBox()).getByRole("option", { name: "Mine" })).toBeInTheDocument();
   });
