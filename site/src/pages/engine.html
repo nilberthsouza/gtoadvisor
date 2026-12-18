@@ -1,0 +1,26 @@
+<!--{"title":"Engine · GTOAdvisor","description":"Solver de poker heads-up em Rust, controlado por um contrato JSON.","section":"engine"}-->
+<h1>Engine</h1>
+<p class="lede">Solver de poker em Rust, independente de interface. Recebe um pedido em JSON e responde em linhas JSON.</p>
+
+<h2>O que dá para fazer</h2>
+<ul>
+<li>Avaliar mãos e calcular equity.</li>
+<li>Resolver preflop heads-up, com um modelo declarado para o que acontece depois do flop.</li>
+<li>Resolver spots heads-up de flop, turn e river com CFR, CFR+ ou DCFR.</li>
+<li>Estimar nós e memória antes de resolver.</li>
+<li>Resolver listas de boards e variar stack, rake ou tamanhos de aposta.</li>
+</ul>
+
+<h2>Limites atuais</h2>
+<ul>
+<li>Somente NLHE, dois jogadores.</li>
+<li>Sem pausar, retomar ou cancelar um trabalho.</li>
+<li>As mensagens chegam juntas quando a execução termina.</li>
+<li>Um solve de flop com muitos tamanhos e ranges largos precisa de vários GB de memória.</li>
+</ul>
+
+<h2>Versões</h2>
+<div data-releases="gtoadvisor-engine"><p>Nenhuma versão publicada ainda. <a href="posts/engine-1-instalar.html">Compile a partir do código</a>.</p></div>
+
+<h2>Guias</h2>
+{{posts:engine}}

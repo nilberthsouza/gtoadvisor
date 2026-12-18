@@ -1,0 +1,25 @@
+<!--{"product":"advisor","title":"Como rodar um estudo no Advisor","description":"Monte o spot na tela Analyze, estime o tamanho, resolva, leia o resultado e compare."}-->
+<p>Antes, <a href="advisor-2-conectar.html">conecte o Engine</a>.</p>
+<figure><img src="img/analyze.png" alt="Formulário Analyze com spot, tamanhos de aposta, ranges, lote e execução"><figcaption>A tela Analyze.</figcaption></figure>
+<h2>1. Monte o spot</h2>
+<ol>
+<li>Escolha <strong>Sizing</strong>, <strong>Pot type</strong> e <strong>Starting depth</strong> e clique em <strong>Apply preset</strong>.</li>
+<li>Digite o <strong>Board</strong>, por exemplo <code>As 7d 2c 9h 3s</code>.</li>
+<li>Ajuste pote, stack efetivo, rake e tamanhos de aposta.</li>
+<li>Escolha os ranges <strong>OOP (BB)</strong> e <strong>IP (BTN)</strong>. Valem os de exemplo e os que você salvou.</li>
+</ol>
+<p>Comece pelo river. Ele resolve rápido e ajuda a conferir se o spot está como você imaginou.</p>
+<h2>2. Estime antes de resolver</h2>
+<p><strong>Estimate size</strong> mostra nós e memória sem resolver nada. Um flop com ranges largos pode pedir vários GB. Se não couber, use menos tamanhos, ranges menores ou comece no turn.</p>
+<h2>3. Resolva</h2>
+<p>Defina iterações, a meta de exploitability (% do pote) e o limite de memória, e clique em <strong>Solve</strong>. O resultado é salvo no histórico.</p>
+<ul>
+<li><strong>Converged</strong> só aparece quando o Engine atingiu a meta.</li>
+<li>Um resultado parcial é marcado como parcial.</li>
+<li>Com a opção de EV marcada, vêm os valores das primeiras decisões.</li>
+</ul>
+<h2>4. Compare</h2>
+<p>Marque duas execuções salvas e clique em <strong>Compare selected</strong>. A tela mostra o que mudou na configuração e a diferença de estratégia por nó.</p>
+<h2>Estudos em lote</h2>
+<p>No painel <strong>Batch</strong>, resolva uma lista de boards (um por linha, até 200) ou varie stack ou rake. Cada item vira uma execução salva.</p>
+<div class="note"><p>Cancelar na tela hoje só deixa de esperar a resposta. Pausar e retomar ainda não existem.</p></div>

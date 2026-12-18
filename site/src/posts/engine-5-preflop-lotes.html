@@ -1,0 +1,12 @@
+<!--{"product":"engine","title":"Preflop e estudos em lote","description":"O que o solver preflop assume e como resolver vários spots num pedido só."}-->
+<h2>Preflop</h2>
+<pre><code>Get-Content -Raw contract\examples\solve.preflop.request.json | .\target\release\gtoadvisor-engine.exe</code></pre>
+<p>O exemplo é um heads-up de 10 bb em que as apostas são all-in. São 200 iterações de <code>cfr_plus</code>.</p>
+<div class="note"><p>Quando uma mão chega ao flop, o solver preflop paga a cada jogador a sua parte da equity, como se a mão fosse até o fim sem mais apostas. Isso é um modelo (<code>equity_realisation</code>), vem declarado no resultado e não deve ser tratado como GTO.</p></div>
+<p>Hoje ele aceita dois jogadores e não aceita rake.</p>
+<h2>Lotes no pós-flop</h2>
+<p>Em <code>configuration.batch</code>, use uma das duas formas:</p>
+<pre><code>"batch": { "boards": { "list": [["As","7d","2c"], ["Kh","Th","4s"]] } }</code></pre>
+<pre><code>"batch": { "sweep": { "effective_stack": [40, 60, 100] } }</code></pre>
+<p>Com uma lista de boards, deixe <code>configuration.board</code> vazio. A varredura também aceita <code>rake_percent</code> e <code>streets</code>.</p>
+<p>São até 200 itens. Cada um tem o próprio resultado, identificado pelo campo <code>item</code>. Se um falhar, os outros continuam.</p>
