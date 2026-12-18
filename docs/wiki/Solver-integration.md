@@ -6,11 +6,21 @@ It never reads the solver's files. The Analyze section is where a postflop spot 
 estimated, solved, saved and compared.
 
 ## Running the engine
-The desktop app starts `gtoadvisor-engine`, found through the environment variable
-`GTOADVISOR_ENGINE` or, without it, on the PATH. It writes the request to stdin and reads one
+The desktop app finds `gtoadvisor-engine` by itself (`engine::find_engine`): beside the app's
+executable, on the PATH, then in the release build of a `gtoadvisor-engine` checkout next to the
+app's sources. `GTOADVISOR_ENGINE` overrides the search. It writes the request to stdin and reads one
 message per line from stdout. The engine answers when it ends, so there is no live progress yet.
 Outside the desktop app (browser, tests) the solver reports that it is unavailable. Bundling the
 engine inside the installer is still undecided.
+
+## Starter pack
+When the engine is found, a panel offers a configured set of spots (four flops, a turn and a river,
+BTN against BB, sample ranges). Nothing runs until **Run starter pack**. The plan is editable and
+kept on this computer. Each spot is measured with a dry run and skipped when it exceeds the memory
+budget (default 1500 MB, `compact` storage); results are saved runs, and a spot already saved is
+not solved again. **Not now** hides the panel; it stays available in Analyze. On the owner's 6 GB
+machine the whole pack took under six minutes. Solving from the form while the pack runs starts a
+second engine process.
 
 ## The form
 - **Presets**: sizing (small, standard, large, geometric) by pot type (single-raised, 3-bet,

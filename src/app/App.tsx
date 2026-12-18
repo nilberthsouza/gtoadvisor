@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Button } from "../components/Button";
 import { Stack } from "../components/Stack";
@@ -13,6 +13,8 @@ import { rangeClient, type RangeClient } from "../database/ranges";
 import { engineClient } from "../engine-client";
 import type { EngineClient } from "../engine-client/client";
 import { AnalyzeView } from "../features/analyze/AnalyzeView";
+import { StarterPack } from "../features/analyze/StarterPack";
+import { locateEngine as desktopLocate, type LocateEngine } from "../engine-client/locate";
 import { solverRunClient, type SolverRunClient } from "../database/solver-runs";
 import { trainingClient, type TrainingClient } from "../database/training";
 import { solutionClient, type SolutionClient } from "../database/solutions";
@@ -36,6 +38,7 @@ interface Props {
   ranges?: RangeClient;
   training?: TrainingClient;
   engine?: EngineClient;
+  locateEngine?: LocateEngine;
   solverRuns?: SolverRunClient;
   drills?: DrillClient;
   backups?: BackupClient;
@@ -50,6 +53,7 @@ export function App({
   ranges = rangeClient,
   training = trainingClient,
   engine = engineClient,
+  locateEngine = desktopLocate,
   solverRuns = solverRunClient,
   drills = drillClient,
   backups = backupClient,
@@ -65,6 +69,7 @@ export function App({
         ranges={ranges}
         training={training}
         engine={engine}
+        locateEngine={locateEngine}
         solverRuns={solverRuns}
         drills={drills}
         backups={backups}
@@ -82,6 +87,7 @@ interface ShellProps extends Props {
   ranges: RangeClient;
   training: TrainingClient;
   engine: EngineClient;
+  locateEngine: LocateEngine;
   solverRuns: SolverRunClient;
   drills: DrillClient;
   backups: BackupClient;
@@ -96,6 +102,7 @@ function Shell({
   ranges,
   training,
   engine,
+  locateEngine,
   solverRuns,
   drills,
   backups,
@@ -106,6 +113,9 @@ function Shell({
   const storage = useStorageStatus(loadStatus);
   const [section, setSection] = useState<Section>("Study");
   const [focusMode, setFocusMode] = useState(false);
+  // Counts the saves of the starter pack, so the history in Analyze reloads.
+  const [packSaves, setPackSaves] = useState(0);
+  const packSaved = useCallback(() => setPackSaves((n) => n + 1), []);
   const heading = useRef<HTMLHeadingElement>(null);
   const sidebar = useRef<HTMLElement>(null);
 
@@ -174,6 +184,15 @@ function Shell({
               {storage.message}
             </p>
           )}
+          <StarterPack
+            inAnalyze={section === "Analyze"}
+            locate={locateEngine}
+            engine={engine}
+            runs={solverRuns}
+            provider={strategies}
+            ranges={ranges}
+            onSaved={packSaved}
+          />
           {section === "Study" ? (
             <RangeViewer provider={strategies} ranges={ranges} />
           ) : section === "Practice" ? (
@@ -201,6 +220,7 @@ function Shell({
               provider={strategies}
               ranges={ranges}
               runs={solverRuns}
+              savedElsewhere={packSaves}
             />
           ) : section === "Range Builder" ? (
             <RangeBuilder ranges={ranges} strategies={strategies} solverRuns={solverRuns} />

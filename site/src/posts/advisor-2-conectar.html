@@ -1,16 +1,26 @@
-<!--{"product":"advisor","title":"Como conectar o Advisor ao Engine","description":"Compile o Engine, aponte a variável GTOADVISOR_ENGINE e confirme pela tela Analyze."}-->
-<p>Os dois projetos não se misturam. O Advisor inicia o Engine como um processo separado, escreve o pedido em JSON na entrada e lê as respostas na saída.</p>
-<h2>1. Compile o Engine</h2>
-<p>Siga o guia <a href="engine-1-instalar.html">de instalação do Engine</a>. O resultado é o arquivo <code>gtoadvisor-engine.exe</code>.</p>
-<h2>2. Diga ao Advisor onde ele está</h2>
-<p>Troque o caminho pelo do seu computador. Para valer só no terminal atual:</p>
-<pre><code>$env:GTOADVISOR_ENGINE = "C:\projetos\gtoadvisor-engine\target\release\gtoadvisor-engine.exe"
+<!--{"product":"advisor","title":"Como conectar o Advisor ao Engine","description":"O Advisor encontra o Engine sozinho e oferece um pacote inicial de estudos pós-flop."}-->
+<p>Na maioria dos casos não há nada para configurar: o Advisor procura o Engine quando abre.</p>
+<h2>1. Deixe os dois lado a lado</h2>
+<pre><code>git clone https://github.com/nilberthsouza/gtoadvisor.git
+git clone https://github.com/nilberthsouza/gtoadvisor-engine.git
+cd gtoadvisor-engine
+cargo build --release -p engine-cli
+cd ..\gtoadvisor
+npm ci
 npm run tauri dev</code></pre>
-<p>Para deixar gravado no seu usuário (vale nos terminais abertos depois):</p>
-<pre><code>setx GTOADVISOR_ENGINE "C:\projetos\gtoadvisor-engine\target\release\gtoadvisor-engine.exe"</code></pre>
-<p>Sem a variável, o Advisor procura <code>gtoadvisor-engine</code> no <code>PATH</code>.</p>
-<h2>3. Confirme</h2>
-<p>Abra <strong>Analyze</strong>, monte um spot de river e clique em <strong>Estimate size</strong>. Se aparecer a estimativa de nós e memória, a conexão funciona.</p>
-<p>Se o app disser que não conseguiu iniciar o engine, confira o caminho:</p>
-<pre><code>Test-Path $env:GTOADVISOR_ENGINE</code></pre>
-<div class="note"><p>O solver só funciona na janela desktop. No navegador, com <code>npm run dev</code>, ele aparece como indisponível. O cliente foi testado contra o Engine real, mas o fluxo completo na janela ainda não foi conferido à mão. Se falhar, abra uma issue.</p></div>
+<p>A busca olha, nesta ordem: ao lado do executável do app, no <code>PATH</code> e na pasta <code>gtoadvisor-engine\target\release</code> vizinha ao código do app.</p>
+<h2>2. Rode o pacote inicial</h2>
+<p>Quando encontra o Engine, o app mostra o painel <strong>Starter pack</strong> já configurado: quatro flops, um turn e um river, BTN contra BB, com ranges de exemplo. Clique em <strong>Run starter pack</strong>.</p>
+<figure><img src="img/starter-pack.png" alt="Painel Starter pack com os spots configurados para edição"><figcaption>O pacote inicial, com a edição aberta.</figcaption></figure>
+<ul>
+<li>Antes de cada spot o app mede a memória. O que passar do limite é pulado.</li>
+<li>Os resultados ficam salvos em disco, no histórico da tela Analyze. O que já foi resolvido não é refeito.</li>
+<li>Numa máquina com 6 GB o pacote levou cerca de 6 minutos.</li>
+<li><strong>Edit spots and limits</strong> deixa trocar boards, ranges, tipo de pote, iterações e memória.</li>
+<li><strong>Stop after this spot</strong> interrompe no fim do spot atual.</li>
+</ul>
+<h2>Engine em outro lugar</h2>
+<p>Aponte a variável <code>GTOADVISOR_ENGINE</code> para o executável:</p>
+<pre><code>setx GTOADVISOR_ENGINE "C:\projetos\gtoadvisor-engine.exe"</code></pre>
+<p>Abra um terminal novo antes de iniciar o app.</p>
+<div class="note"><p>O solver só funciona na janela desktop. O fluxo completo na janela ainda não foi conferido à mão. Se falhar, abra uma issue.</p></div>
