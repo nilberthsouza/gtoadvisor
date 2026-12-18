@@ -500,6 +500,9 @@
 - Tests created: tests/unit/starter-pack.test.ts, tests/acceptance/starter-pack.test.tsx, two in src-tauri/tests/engine.rs
 - Tests executed: eslint, tsc, vitest (542 passed), rustfmt; the whole default pack against the real engine (6 of 6 spots)
 
+## 2026-12-17 Release workflow
+- A `v*` tag builds the Windows installers and attaches them to a draft release (.github/workflows/release.yml); README has the steps. No release has been tagged or published.
+
 ## 2026-12-17: preflop line and flop in Study
 - Status: built; checked in the browser dev server, not in the desktop window
 - Description: Study opens on a 6-max, 100 bb action line (every seat, up to the 4-bet), with a flop picker and check/bet/raise on the flop. Strategies are illustrative samples, not solver output. The former viewer is the "My ranges" tab. Turn, river and all-in are not modelled.
