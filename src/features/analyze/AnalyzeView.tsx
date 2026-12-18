@@ -262,11 +262,14 @@ export function AnalyzeView({
   provider,
   ranges,
   runs,
+  savedElsewhere = 0,
 }: {
   engine: EngineClient;
   provider: StrategyProvider;
   ranges: RangeClient;
   runs: SolverRunClient;
+  /** Changes when runs are saved outside this screen. */
+  savedElsewhere?: number;
 }) {
   const [form, setForm] = useState<SolveForm>(DEFAULT_FORM);
   const [strategies, setStrategies] = useState<LoadedStrategy[]>([]);
@@ -317,7 +320,7 @@ export function AnalyzeView({
     return () => {
       live = false;
     };
-  }, [runs]);
+  }, [runs, savedElsewhere]);
 
   const openRun = async (run: SolverRunSummary) => {
     const stored = await runs.load(run.solutionId);

@@ -3,18 +3,59 @@
 //! are validated by the interface; this side only moves lines.
 
 use std::{
+    ffi::OsStr,
     io::{BufRead, BufReader, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Command, Stdio},
     thread,
 };
 
-/// Where the engine is. `GTOADVISOR_ENGINE` overrides it; otherwise the executable is looked up
-/// on the PATH. Bundling it as a sidecar is a packaging decision that waits for the owner.
+/// How far above the app's folder a checkout of the engine is looked for. From
+/// `gtoadvisor/src-tauri/target/<profile>` this reaches the folder holding both repositories.
+const PARENTS: usize = 4;
+
+/// Looks for the engine: beside the app, on the PATH, then as a release build of a
+/// `gtoadvisor-engine` checkout next to the app's sources.
+pub fn find_engine(app_dir: Option<&Path>, search_path: Option<&OsStr>) -> Option<PathBuf> {
+    let name = format!("gtoadvisor-engine{}", std::env::consts::EXE_SUFFIX);
+    let beside = app_dir.map(|dir| dir.join(&name));
+    let on_path = search_path
+        .into_iter()
+        .flat_map(std::env::split_paths)
+        // An empty or relative entry would depend on the folder the app was started from.
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(&name));
+    let checkouts = app_dir
+        .into_iter()
+        .flat_map(|dir| dir.ancestors().take(PARENTS + 1))
+        .map(|dir| {
+            dir.join("gtoadvisor-engine")
+                .join("target")
+                .join("release")
+                .join(&name)
+        });
+    beside
+        .into_iter()
+        .chain(on_path)
+        .chain(checkouts)
+        .find(|candidate| candidate.is_file())
+}
+
+/// The engine of this computer. `GTOADVISOR_ENGINE` overrides the search.
+pub fn locate_engine() -> Option<PathBuf> {
+    if let Some(chosen) = std::env::var_os("GTOADVISOR_ENGINE") {
+        return Some(PathBuf::from(chosen));
+    }
+    let app = std::env::current_exe().ok();
+    find_engine(
+        app.as_deref().and_then(Path::parent),
+        std::env::var_os("PATH").as_deref(),
+    )
+}
+
+/// What to start. With nothing found, the bare name makes the error say what is missing.
 pub fn engine_path() -> PathBuf {
-    std::env::var_os("GTOADVISOR_ENGINE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("gtoadvisor-engine"))
+    locate_engine().unwrap_or_else(|| PathBuf::from("gtoadvisor-engine"))
 }
 
 #[derive(Debug)]
@@ -48,7 +89,7 @@ impl std::error::Error for EngineError {}
 
 /// Sends `request` to the engine and returns what it wrote, line by line. An engine that exits
 /// with an error code after writing messages is not an error here: its `error` message says why.
-pub fn run_engine(program: &std::path::Path, request: &str) -> Result<Vec<String>, EngineError> {
+pub fn run_engine(program: &Path, request: &str) -> Result<Vec<String>, EngineError> {
     let mut child = Command::new(program)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())

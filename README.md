@@ -35,6 +35,9 @@ Regenerate them with `npm run screenshots` (needs Microsoft Edge).
 **Drills: saved training configurations with tags, filters and export (sample data)**
 ![Two saved drills with colored tags, tag filters and play, edit, duplicate and export buttons](docs/screenshots/drills.png)
 
+**Starter pack: once the engine is found, a set of postflop spots ready to run (sample data)**
+![Starter pack panel with its spots, ranges and memory limit open for editing](docs/screenshots/starter-pack.png)
+
 **Solution library**
 ![Solution list with filters, favorites and provenance](docs/screenshots/solutions.png)
 

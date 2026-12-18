@@ -172,6 +172,14 @@ fn restore_database(db: State<'_, AppDatabase>, path: String) -> Result<(), Stri
     db.run_mut(|db| db.restore_from(std::path::Path::new(&path)))
 }
 
+/// Where the engine was found, if it was.
+#[tauri::command]
+fn engine_locate() -> Option<String> {
+    engine::locate_engine()
+        .filter(|path| path.is_file())
+        .map(|path| path.display().to_string())
+}
+
 /// Runs the engine on one request and returns its messages, one per line. Blocking work runs off
 /// the main thread so the window stays responsive.
 #[tauri::command]
@@ -209,6 +217,7 @@ pub fn run() {
             finish_training_session,
             open_training_session,
             engine_run,
+            engine_locate,
             save_solver_run,
             list_solver_runs,
             load_solver_run,

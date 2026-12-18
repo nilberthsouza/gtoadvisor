@@ -11,6 +11,11 @@ Rules for this side:
 - Persist job id, configuration, algorithm, version, seed and iterations with every result.
 - Until M08 the app works with fixtures, manual ranges and provisional strategies.
 
+## Finding the engine
+`GTOADVISOR_ENGINE`, else beside the app executable, on the PATH, or in a neighbouring
+`gtoadvisor-engine/target/release` (up to four folders above the app). The command `engine_locate`
+reports what was found; the starter pack (`src/engine-client/starter-pack.ts`) is offered then.
+
 ## What exists in the app (M08 slice a, 2026-12-16)
 - `src/engine-client/contract/`: copies of the two schemas. Re-copy them when the engine changes the
   contract; `tests/fixtures/engine/` holds the engine's example payloads.
