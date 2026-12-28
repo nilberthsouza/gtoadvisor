@@ -988,3 +988,80 @@ dd {
 .deck-card[aria-pressed="true"] {
   border-color: var(--color-accent);
 }
+
+/* Table motion. Everything that moves lives here, so reduced motion turns all of it off. */
+@media (prefers-reduced-motion: no-preference) {
+  .table-board .card,
+  .seat-cards .card,
+  .card-backs .card {
+    animation: deal-in 320ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .table-board .card:nth-child(2),
+  .seat-cards .card:nth-child(2),
+  .card-backs .card:nth-child(2) {
+    animation-delay: 90ms;
+  }
+  .table-board .card:nth-child(3) {
+    animation-delay: 180ms;
+  }
+  /* Turn and river come alone: no wait. */
+  .seat-cards-shown .card {
+    animation-name: reveal;
+  }
+  .seat-bet,
+  .table-pot span {
+    display: inline-block;
+    animation: chip-in 260ms ease-out backwards;
+  }
+  .seat-circle {
+    transition:
+      border-color 250ms ease,
+      box-shadow 250ms ease,
+      opacity 250ms ease;
+  }
+  .practice-table ~ .toolbar,
+  .practice-result {
+    animation: rise-in 280ms ease-out backwards;
+  }
+  .practice-table ~ .toolbar button {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease,
+      transform 100ms ease;
+  }
+  .practice-table ~ .toolbar button:active {
+    transform: scale(0.97);
+  }
+  .ring-value {
+    animation: ring-fill 700ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+}
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: rotateY(90deg);
+  }
+}
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ring-fill {
+  from {
+    stroke-dashoffset: 263.89; /* the whole circle, radius 42 */
+  }
+}

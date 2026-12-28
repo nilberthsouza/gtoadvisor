@@ -440,6 +440,7 @@ export function PracticeView({
       <p role="status">{recent(hand)}</p>
       {over ? (
         <>
+          <div className="practice-result">
           <ResultPanel
             summary={summarize(hand)}
             outcome={outcome(hand)}
@@ -448,6 +449,7 @@ export function PracticeView({
             onRepeat={() => restart(session.number)}
             onReview={openReview}
           />
+          </div>
           {reviewing && (
             <div ref={review}>
               <ReviewPanel

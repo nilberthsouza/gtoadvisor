@@ -21,7 +21,7 @@ interface Props {
 }
 
 function Bet({ amount }: { amount: number }) {
-  return amount > 0 ? <span className="seat-bet">{`${bb(amount)} bb`}</span> : null;
+  return amount > 0 ? <span key={amount} className="seat-bet">{`${bb(amount)} bb`}</span> : null;
 }
 
 export function Table({ title, state, hero, villain, showVillain }: Props) {
@@ -32,7 +32,10 @@ export function Table({ title, state, hero, villain, showVillain }: Props) {
       <div className="table-felt">
         <div className="table-center">
           <p className="table-title">{title}</p>
-          <p className="table-pot">{`Pot ${bb(state.pot)} bb`}</p>
+          <p className="table-pot">
+            {/* Keyed by the amount, so a new pot animates in. */}
+            <span key={state.pot}>{`Pot ${bb(state.pot)} bb`}</span>
+          </p>
           <div className="table-board">
             {board.map((card) => (
               <PlayingCard key={card} card={card} />
@@ -53,7 +56,7 @@ export function Table({ title, state, hero, villain, showVillain }: Props) {
             <span>{bb(state.stacks.villain)}</span>
           </span>
           {showVillain ? (
-            <span className="seat-cards">
+            <span key={villain.join()} className="seat-cards seat-cards-shown">
               <PlayingCard card={villain[0]} />
               <PlayingCard card={villain[1]} />
             </span>
@@ -70,7 +73,7 @@ export function Table({ title, state, hero, villain, showVillain }: Props) {
             <span className="seat-name">BTN</span>
             <span>{bb(state.stacks.hero)}</span>
           </span>
-          <span className="seat-cards">
+          <span key={hero.join()} className="seat-cards">
             <PlayingCard card={hero[0]} />
             <PlayingCard card={hero[1]} />
           </span>
