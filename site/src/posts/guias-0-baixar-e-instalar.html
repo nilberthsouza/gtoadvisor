@@ -1,0 +1,26 @@
+<!--{"product":"guias","title":"Baixar e instalar o GTOAdvisor com engine e IA","description":"Um instalador só traz o app, a engine pós-flop e a value net do river. Veja o que vem dentro e como conferir o download."}-->
+<p>A versão 0.1.0 do GTOAdvisor sai como um instalador único para Windows 64 bits. Dentro dele vêm três coisas, e os guias seguintes deste blog usam exatamente isso:</p>
+<ul>
+<li><strong>O app</strong> (Tauri 2), com Study, Range Builder, Drills, Analyze e o histórico de execuções.</li>
+<li><strong>A engine pós-flop</strong> (<code>gtoadvisor-engine.exe</code>), instalada ao lado do app. O app a encontra sozinho; é o que o guia da engine usa.</li>
+<li><strong>A value net v0.4</strong> (<code>value-net\model.onnx</code>), a rede neural que estima o valor de cada mão no river, rodando localmente via ONNX Runtime. Nada vai para a internet.</li>
+</ul>
+<h2>Instalar</h2>
+<ol>
+<li>Abra a <a href="https://github.com/nilberthsouza/gtoadvisor/releases/latest">página do release</a> e baixe <code>GTOAdvisor_0.1.0_x64-setup.exe</code>. Há também um <code>.msi</code>, para quem prefere esse formato.</li>
+<li>Execute o instalador. A instalação é por usuário e fica em <code>%LOCALAPPDATA%\GTOAdvisor</code>, sem exigir administrador.</li>
+<li>Abra o GTOAdvisor. Em <strong>Analyze</strong>, o <strong>Starter pack</strong> deve dizer que a engine foi encontrada, e o painel <strong>River value net (approximate)</strong> deve estar presente.</li>
+</ol>
+<div class="note"><p>O instalador ainda não é assinado digitalmente, então o Windows SmartScreen pode avisar que o editor é desconhecido. Se você quiser ter certeza de que o arquivo é o que foi publicado, confira o hash abaixo antes de executar.</p></div>
+<h2>Conferir o download</h2>
+<pre><code>Get-FileHash .\GTOAdvisor_0.1.0_x64-setup.exe -Algorithm SHA256</code></pre>
+<p>O resultado deve ser igual ao SHA-256 que aparece nas notas do release.</p>
+<h2>O que conferir depois de instalar</h2>
+<p>Na pasta de instalação devem existir <code>gtoadvisor.exe</code>, <code>gtoadvisor-engine.exe</code> e a pasta <code>value-net</code> com <code>model.onnx</code>, <code>model.onnx.sha256</code> e <code>model_card.json</code>. Antes de usar a rede, o app confere o hash do modelo; se o arquivo for alterado, ele recusa carregá-lo.</p>
+<h2>Limites desta versão</h2>
+<ul>
+<li>Os ranges de exemplo do app são ilustrativos e não vêm de solver.</li>
+<li>A engine resolve o pós-flop; a value net cobre só o river, heads-up, sem rake, e é uma aproximação: não é um solver e não é GTO.</li>
+<li>Só há build para Windows 64 bits.</li>
+</ul>
+<p>Pronto para usar? Siga para o guia de <a href="guias-1-ranges-pre-flop.html">ranges pré-flop</a>, depois o da <a href="guias-2-engine-pos-flop.html">engine</a> e o da <a href="guias-3-value-net-pos-flop.html">value net</a>.</p>
