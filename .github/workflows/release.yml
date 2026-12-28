@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   # Build only (no release), so a change to this file is tried before it is merged.
   pull_request:
-    paths: [".github/workflows/release.yml"]
+    paths: [".github/workflows/release.yml", "engine.ref", "scripts/prepare-engine.mjs", "scripts/prepare-value-net.mjs", "src-tauri/tauri.bundle.conf.json"]
 
 permissions:
   contents: read
@@ -24,7 +24,9 @@ jobs:
           cache: npm
       - run: rustup toolchain install
       - run: npm ci
-      - run: npm run tauri build
+      # Builds the engine at the commit pinned in engine.ref and bundles it as a sidecar, and
+      # bundles the value net v0.4 (downloaded from its public release and checked by sha256).
+      - run: npm run tauri:build
       - uses: actions/upload-artifact@v4
         with:
           name: installers
@@ -52,7 +54,7 @@ jobs:
         run: |
           mapfile -t files < <(find dist -type f)
           if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null); then
-            [ "$draft" = true ] || { echo "Release $TAG is already published."; exit 1; }
+            [ "$draft" = true ] || { echo "Release $TAG is already published; leaving it as it is."; exit 0; }
             gh release upload "$TAG" "${files[@]}" --clobber
           else
             gh release create "$TAG" "${files[@]}" --draft --verify-tag --title "$TAG" --generate-notes

@@ -15,6 +15,7 @@ import { engineClient } from "../engine-client";
 import type { EngineClient } from "../engine-client/client";
 import { AnalyzeView } from "../features/analyze/AnalyzeView";
 import { StarterPack } from "../features/analyze/StarterPack";
+import { valueNetClient, type ValueNetClient } from "../engine-client/value-net";
 import { locateEngine as desktopLocate, type LocateEngine } from "../engine-client/locate";
 import { solverRunClient, type SolverRunClient } from "../database/solver-runs";
 import { trainingClient, type TrainingClient } from "../database/training";
@@ -41,6 +42,7 @@ interface Props {
   training?: TrainingClient;
   engine?: EngineClient;
   locateEngine?: LocateEngine;
+  valueNet?: ValueNetClient;
   solverRuns?: SolverRunClient;
   drills?: DrillClient;
   backups?: BackupClient;
@@ -56,6 +58,7 @@ export function App({
   training = trainingClient,
   engine = engineClient,
   locateEngine = desktopLocate,
+  valueNet = valueNetClient,
   solverRuns = solverRunClient,
   drills = drillClient,
   backups = backupClient,
@@ -72,6 +75,7 @@ export function App({
         training={training}
         engine={engine}
         locateEngine={locateEngine}
+        valueNet={valueNet}
         solverRuns={solverRuns}
         drills={drills}
         backups={backups}
@@ -90,6 +94,7 @@ interface ShellProps extends Props {
   training: TrainingClient;
   engine: EngineClient;
   locateEngine: LocateEngine;
+  valueNet: ValueNetClient;
   solverRuns: SolverRunClient;
   drills: DrillClient;
   backups: BackupClient;
@@ -105,6 +110,7 @@ function Shell({
   training,
   engine,
   locateEngine,
+  valueNet,
   solverRuns,
   drills,
   backups,
@@ -233,6 +239,7 @@ function Shell({
               ranges={ranges}
               runs={solverRuns}
               savedElsewhere={packSaves}
+              valueNet={valueNet}
             />
           ) : section === "Range Builder" ? (
             <RangeBuilder ranges={ranges} strategies={strategies} solverRuns={solverRuns} />

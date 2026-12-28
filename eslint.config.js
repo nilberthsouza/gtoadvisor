@@ -5,7 +5,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default tseslint.config(
-  { ignores: ["dist", "src-tauri", "node_modules"] },
+  { ignores: ["dist", "src-tauri", "node_modules", ".engine-cache"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
@@ -18,4 +18,5 @@ export default tseslint.config(
       "react-hooks/exhaustive-deps": "error",
     },
   },
+  { files: ["scripts/prepare-*.mjs"], languageOptions: { globals: globals.node } },
 );

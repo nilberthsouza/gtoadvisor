@@ -87,13 +87,25 @@ impl std::fmt::Display for EngineError {
 
 impl std::error::Error for EngineError {}
 
+/// The app has no console, so Windows would open one for the engine (a console program). The
+/// pipes carry everything, so the window is only noise: ask Windows not to create it.
+#[cfg(windows)]
+fn hide_console(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+fn hide_console(_command: &mut Command) {}
+
 /// Sends `request` to the engine and returns what it wrote, line by line. An engine that exits
 /// with an error code after writing messages is not an error here: its `error` message says why.
 pub fn run_engine(program: &Path, request: &str) -> Result<Vec<String>, EngineError> {
-    let mut child = Command::new(program)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+    let mut command = Command::new(program);
+    command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    hide_console(&mut command);
+    let mut child = command
         .spawn()
         .map_err(|e| EngineError::Spawn(format!("{}: {e}", program.display())))?;
 

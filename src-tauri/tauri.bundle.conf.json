@@ -1,0 +1,6 @@
+﻿{
+  "bundle": {
+    "externalBin": ["binaries/gtoadvisor-engine"],
+    "resources": { "value-net/*": "value-net/" }
+  }
+}

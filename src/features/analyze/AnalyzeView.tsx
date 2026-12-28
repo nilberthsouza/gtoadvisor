@@ -42,6 +42,13 @@ import type {
   SolverRunSummary,
 } from "../../database/solver-runs";
 import type { RangeClient } from "../../database/ranges";
+import {
+  spotFromForm,
+  summarizePrediction,
+  valueNetClient,
+  type ValueNetClient,
+  type ValueSummary,
+} from "../../engine-client/value-net";
 import type {
   LoadedStrategy,
   StrategyProvider,
@@ -257,13 +264,44 @@ function ComparisonPanel({
   );
 }
 
+const pct = (fraction: number) => `${(fraction * 100).toFixed(1)}% of pot`;
+
+function ValueNetResults({ summary }: { summary: ValueSummary }) {
+  const rows = (hands: ValueSummary["oop"]["hands"]) => [...hands.slice(0, 5), ...hands.slice(-3)].filter(
+    (hand, index, all) => all.findIndex((other) => other.hand === hand.hand) === index,
+  );
+  return (
+    <div aria-label="Value net results">
+      <ul>
+        <li>{`Out of position: average value ${pct(summary.oop.average)}`}</li>
+        <li>{`In position: average value ${pct(summary.ip.average)}`}</li>
+      </ul>
+      {(["oop", "ip"] as const).map((side) => (
+        <Table
+          key={side}
+          caption={`${side === "oop" ? "Out of position" : "In position"}: best and worst hand classes (approximate)`}
+          columns={[
+            { header: "Hand", cell: (row) => row.hand },
+            { header: "Value", cell: (row) => pct(row.value), numeric: true },
+            { header: "Range weight", cell: (row) => row.weight.toFixed(2), numeric: true },
+          ]}
+          rows={rows(summary[side].hands)}
+          rowKey={(row) => row.hand}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function AnalyzeView({
   engine,
   provider,
   ranges,
   runs,
   savedElsewhere = 0,
+  valueNet = valueNetClient,
 }: {
+  valueNet?: ValueNetClient;
   engine: EngineClient;
   provider: StrategyProvider;
   ranges: RangeClient;
@@ -278,6 +316,9 @@ export function AnalyzeView({
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState<"estimate" | "solve" | null>(null);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
+  const [values, setValues] = useState<ValueSummary | null>(null);
+  const [valueError, setValueError] = useState<string | null>(null);
+  const [valueBusy, setValueBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [result, setResult] = useState<ResultMessage | null>(null);
   const abort = useRef<AbortController | null>(null);
@@ -370,6 +411,21 @@ export function AnalyzeView({
       oop: oop ? rangeWeights(oop.strategy) : {},
       ip: ip ? rangeWeights(ip.strategy) : {},
     };
+  };
+
+  const estimateValues = async () => {
+    setValueError(null);
+    setValues(null);
+    setValueBusy(true);
+    try {
+      const spot = spotFromForm(form, currentRanges());
+      const prediction = await valueNet.predict(spot);
+      setValues(summarizePrediction(spot, prediction));
+    } catch (error) {
+      setValueError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setValueBusy(false);
+    }
   };
 
   const applyPreset = (sizing: Sizing, potType: PotType) => {
@@ -662,6 +718,24 @@ export function AnalyzeView({
             {progress ?? (busy === "solve" ? "Solving…" : "Estimating…")}
           </p>
         )}
+      </Panel>
+      <Panel title="River value net (approximate)">
+        <p className="muted">
+          A neural network trained on solver output (checkpoint v0.4, river only, heads-up, no rake). It
+          approximates the solver: it is not a solver and not GTO. About 92% of its call or fold choices match the engine.
+        </p>
+        <div className="toolbar">
+          <Button disabled={valueBusy} onClick={() => void estimateValues()}>
+            Estimate values
+          </Button>
+        </div>
+        {valueBusy && <p role="status">Estimating values…</p>}
+        {valueError && (
+          <div role="alert" className="alert">
+            <p>{valueError}</p>
+          </div>
+        )}
+        {values && <ValueNetResults summary={values} />}
       </Panel>
       {problems.length > 0 && (
         <div role="alert" className="alert">

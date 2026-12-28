@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "gtoadvisor",
   "private": true,
   "version": "0.1.0",
@@ -15,6 +15,9 @@
     "test": "vitest run",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml",
     "tauri": "tauri",
+    "engine:prepare": "node scripts/prepare-engine.mjs",
+    "valuenet:prepare": "node scripts/prepare-value-net.mjs",
+    "tauri:build": "npm run engine:prepare && npm run valuenet:prepare && tauri build --config src-tauri/tauri.bundle.conf.json",
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:rust"
   },
   "dependencies": {

@@ -516,3 +516,12 @@
 - Files changed: src/services/{flop-solver,solver-reference}.ts, src/features/range-viewer/{PreflopStudy.tsx,useFlopSolver.ts}, src/app/App.tsx
 - Tests created: tests/acceptance/preflop-solver.test.tsx; one case in tests/integration/engine-real.test.ts
 - Tests executed: eslint, tsc, vitest, build, the new case against the real engine
+
+## 2026-12-19: Table motion
+CSS-only transitions on the training table: dealt and revealed cards, bets, pot, acting seat, result and score ring. All off under prefers-reduced-motion. Tests: tests/unit/table-motion.test.ts and the practice acceptance tests (38 passing). Not yet checked visually.
+
+- 2026-12-28 Value net v0.4 bundled with the installer and callable from Rust (`value_net_status`, `value_net_predict`); engine pinned in `engine.ref`. Analyze panel "River value net (approximate)" shows range values on a river spot. Tests: tests/unit/value-net.test.ts, tests/acceptance/value-net.test.tsx, Rust value_net tests.
+
+- 2026-12-28 Fix: the engine no longer opens a console window on Windows (CREATE_NO_WINDOW in src-tauri/src/engine.rs). Found by running the installed app.
+
+- 2026-12-28 Releases site (GitHub Pages): Blog now lists three step-by-step guides with screenshots (pre-flop ranges, post-flop engine, value net) and a post on how the poker value net was built. Source in site/src/posts (guias-*, valuenet-*), images in site/src/img. Built and checked locally; not yet pushed, so not yet live.

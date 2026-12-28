@@ -1,4 +1,4 @@
-pub mod backup;
+﻿pub mod backup;
 pub mod database;
 pub mod drills;
 pub mod engine;
@@ -6,6 +6,7 @@ pub mod ranges;
 pub mod solutions;
 pub mod solver_runs;
 pub mod training;
+pub mod value_net;
 
 use std::sync::Mutex;
 
@@ -16,6 +17,7 @@ use solutions::{SolutionQuery, SolutionSummary};
 use solver_runs::{NewSolverRun, SolverRunSummary, StoredSolverRun};
 use tauri::{Manager, State};
 use training::{NewTrainingSession, OpenSession, TrainingDecision};
+use value_net::{ValueNet, ValueNetPrediction, ValueNetSpot, ValueNetStatus};
 
 /// The open database, or why it could not be opened. A failure is shown in the UI
 /// instead of preventing the window from appearing.
@@ -192,6 +194,47 @@ async fn engine_run(request: serde_json::Value) -> Result<Vec<String>, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// The loaded value net. It is loaded on first use and kept, because opening the model is slow.
+#[derive(Default)]
+struct AppValueNet(Mutex<Option<ValueNet>>);
+
+fn value_net_path(app: &tauri::AppHandle) -> Option<std::path::PathBuf> {
+    value_net::find_model(app.path().resource_dir().ok().as_deref())
+}
+
+/// Where the value net model is and which file it is. Does not load it.
+#[tauri::command]
+fn value_net_status(app: tauri::AppHandle) -> ValueNetStatus {
+    let path = value_net_path(&app);
+    ValueNetStatus {
+        sha256: path.as_deref().and_then(|p| value_net::sha256_file(p).ok()),
+        path: path.map(|p| p.display().to_string()),
+        version: "v0.4",
+        street: "river",
+        warning: "Approximates solver output; it is not a solver and not GTO.",
+    }
+}
+
+/// Approximate combo values for one river spot. Heavy, so it runs off the main thread.
+#[tauri::command]
+async fn value_net_predict(
+    app: tauri::AppHandle,
+    spot: ValueNetSpot,
+) -> Result<ValueNetPrediction, String> {
+    let path = value_net_path(&app);
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppValueNet>();
+        let mut slot = state.0.lock().map_err(|_| "value net lock poisoned".to_owned())?;
+        if slot.is_none() {
+            let path = path.ok_or_else(|| value_net::ValueNetError::Missing.to_string())?;
+            *slot = Some(ValueNet::load(&path).map_err(|e| e.to_string())?);
+        }
+        let net = slot.as_mut().ok_or("value net not loaded")?;
+        net.predict(&spot).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
 pub fn run() {
     tauri::Builder::default()
         .setup(|app| {
@@ -200,6 +243,7 @@ pub fn run() {
                 .map(Mutex::new)
                 .map_err(|e| e.to_string());
             app.manage(AppDatabase(database));
+            app.manage(AppValueNet::default());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -218,6 +262,8 @@ pub fn run() {
             open_training_session,
             engine_run,
             engine_locate,
+            value_net_status,
+            value_net_predict,
             save_solver_run,
             list_solver_runs,
             load_solver_run,
