@@ -1,4 +1,4 @@
-﻿pub mod backup;
+pub mod backup;
 pub mod database;
 pub mod drills;
 pub mod engine;
@@ -224,7 +224,10 @@ async fn value_net_predict(
     let path = value_net_path(&app);
     tauri::async_runtime::spawn_blocking(move || {
         let state = app.state::<AppValueNet>();
-        let mut slot = state.0.lock().map_err(|_| "value net lock poisoned".to_owned())?;
+        let mut slot = state
+            .0
+            .lock()
+            .map_err(|_| "value net lock poisoned".to_owned())?;
         if slot.is_none() {
             let path = path.ok_or_else(|| value_net::ValueNetError::Missing.to_string())?;
             *slot = Some(ValueNet::load(&path).map_err(|e| e.to_string())?);

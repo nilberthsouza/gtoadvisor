@@ -103,7 +103,10 @@ fn hide_console(_command: &mut Command) {}
 /// with an error code after writing messages is not an error here: its `error` message says why.
 pub fn run_engine(program: &Path, request: &str) -> Result<Vec<String>, EngineError> {
     let mut command = Command::new(program);
-    command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    command
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     hide_console(&mut command);
     let mut child = command
         .spawn()

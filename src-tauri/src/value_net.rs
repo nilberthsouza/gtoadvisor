@@ -55,7 +55,10 @@ impl std::fmt::Display for ValueNetError {
             Self::Spot(m) => write!(f, "invalid spot: {m}"),
             Self::Missing => write!(f, "value net model not found"),
             Self::Checksum { expected, found } => {
-                write!(f, "value net checksum mismatch (expected {expected}, found {found})")
+                write!(
+                    f,
+                    "value net checksum mismatch (expected {expected}, found {found})"
+                )
             }
             Self::Runtime(m) => write!(f, "value net runtime: {m}"),
         }
@@ -82,20 +85,36 @@ fn card_index(card: &str) -> Result<usize, ValueNetError> {
 /// One spot to the model input of length [`N_FEATURES`]. Mirrors `spot_to_features` in infer.py.
 pub fn spot_to_features(spot: &ValueNetSpot) -> Result<Vec<f32>, ValueNetError> {
     if spot.board.len() != 5 {
-        return Err(ValueNetError::Spot("the model needs a 5-card board (river)".into()));
+        return Err(ValueNetError::Spot(
+            "the model needs a 5-card board (river)".into(),
+        ));
     }
     if spot.bet_sizes.len() > N_BET {
         return Err(ValueNetError::Spot(format!("at most {N_BET} bet sizes")));
     }
     if spot.range_oop.len() != N_COMBOS || spot.range_ip.len() != N_COMBOS {
-        return Err(ValueNetError::Spot(format!("a range has {N_COMBOS} weights")));
+        return Err(ValueNetError::Spot(format!(
+            "a range has {N_COMBOS} weights"
+        )));
     }
-    if !(spot.pot.is_finite() && spot.pot > 0.0 && spot.stacks_effective.is_finite() && spot.stacks_effective >= 0.0)
+    if !(spot.pot.is_finite()
+        && spot.pot > 0.0
+        && spot.stacks_effective.is_finite()
+        && spot.stacks_effective >= 0.0)
     {
-        return Err(ValueNetError::Spot("pot must be positive and stacks not negative".into()));
+        return Err(ValueNetError::Spot(
+            "pot must be positive and stacks not negative".into(),
+        ));
     }
-    if spot.range_oop.iter().chain(&spot.range_ip).any(|w| !w.is_finite() || *w < 0.0) {
-        return Err(ValueNetError::Spot("range weights must be finite and not negative".into()));
+    if spot
+        .range_oop
+        .iter()
+        .chain(&spot.range_ip)
+        .any(|w| !w.is_finite() || *w < 0.0)
+    {
+        return Err(ValueNetError::Spot(
+            "range weights must be finite and not negative".into(),
+        ));
     }
 
     let mut board = [0f32; 52];
@@ -133,7 +152,10 @@ pub fn spot_to_features(spot: &ValueNetSpot) -> Result<Vec<f32>, ValueNetError> 
 
 pub fn sha256_file(path: &Path) -> std::io::Result<String> {
     let bytes = std::fs::read(path)?;
-    Ok(Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect())
+    Ok(Sha256::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect())
 }
 
 /// `GTOADVISOR_VALUE_NET` (path to model.onnx), else `value-net/model.onnx` in the bundled
@@ -145,7 +167,9 @@ pub fn find_model(resource_dir: Option<&Path>) -> Option<PathBuf> {
     resource_dir
         .map(|dir| dir.join("value-net").join("model.onnx"))
         .into_iter()
-        .chain([Path::new(env!("CARGO_MANIFEST_DIR")).join("value-net").join("model.onnx")])
+        .chain([Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("value-net")
+            .join("model.onnx")])
         .find(|p| p.is_file())
 }
 
@@ -161,14 +185,24 @@ impl ValueNet {
             return Err(ValueNetError::Missing);
         }
         if let Ok(line) = std::fs::read_to_string(path.with_extension("onnx.sha256")) {
-            let expected = line.split_whitespace().next().unwrap_or_default().to_lowercase();
+            let expected = line
+                .split_whitespace()
+                .next()
+                .unwrap_or_default()
+                .to_lowercase();
             let found = sha256_file(path).map_err(runtime)?;
             if expected != found {
                 return Err(ValueNetError::Checksum { expected, found });
             }
         }
-        let env = ort::init().with_name("gtoadvisor-value-net").build().map_err(runtime)?;
-        let session = Session::builder(&env).map_err(runtime)?.commit_from_file(path).map_err(runtime)?;
+        let env = ort::init()
+            .with_name("gtoadvisor-value-net")
+            .build()
+            .map_err(runtime)?;
+        let session = Session::builder(&env)
+            .map_err(runtime)?
+            .commit_from_file(path)
+            .map_err(runtime)?;
         Ok(Self { session, _env: env })
     }
 
@@ -176,10 +210,17 @@ impl ValueNet {
     pub fn predict(&mut self, spot: &ValueNetSpot) -> Result<ValueNetPrediction, ValueNetError> {
         let x = spot_to_features(spot)?;
         let input = Tensor::from_array(([1usize, N_FEATURES], x)).map_err(runtime)?;
-        let outputs = self.session.run(ort::inputs!["features" => input]).map_err(runtime)?;
-        let (shape, data) = outputs["cfv"].try_extract_tensor::<f32>().map_err(runtime)?;
+        let outputs = self
+            .session
+            .run(ort::inputs!["features" => input])
+            .map_err(runtime)?;
+        let (shape, data) = outputs["cfv"]
+            .try_extract_tensor::<f32>()
+            .map_err(runtime)?;
         if shape.iter().copied().collect::<Vec<_>>() != [1, 2, N_COMBOS as i64] {
-            return Err(ValueNetError::Runtime(format!("unexpected output shape {shape:?}")));
+            return Err(ValueNetError::Runtime(format!(
+                "unexpected output shape {shape:?}"
+            )));
         }
         Ok(ValueNetPrediction {
             cfv_oop: data[..N_COMBOS].to_vec(),
@@ -261,7 +302,10 @@ mod tests {
 
     #[test]
     fn missing_model_is_reported() {
-        assert!(matches!(ValueNet::load(Path::new("nope/model.onnx")), Err(ValueNetError::Missing)));
+        assert!(matches!(
+            ValueNet::load(Path::new("nope/model.onnx")),
+            Err(ValueNetError::Missing)
+        ));
     }
 
     #[test]
@@ -269,8 +313,15 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let model = dir.path().join("model.onnx");
         std::fs::write(&model, b"not a model").unwrap();
-        std::fs::write(dir.path().join("model.onnx.sha256"), format!("{}  model.onnx", "0".repeat(64))).unwrap();
-        assert!(matches!(ValueNet::load(&model), Err(ValueNetError::Checksum { .. })));
+        std::fs::write(
+            dir.path().join("model.onnx.sha256"),
+            format!("{}  model.onnx", "0".repeat(64)),
+        )
+        .unwrap();
+        assert!(matches!(
+            ValueNet::load(&model),
+            Err(ValueNetError::Checksum { .. })
+        ));
     }
 
     /// Runs the bundled v0.4 model. Needs `value-net/model.onnx` (npm run valuenet:prepare), so it
@@ -289,13 +340,22 @@ mod tests {
         assert!(a.cfv_oop.iter().chain(&a.cfv_ip).all(|v| v.is_finite()));
         // Fractions of the pot: nothing in a live combo can be worth far more than the pot plus stack.
         for (i, w) in s.range_oop.iter().enumerate().filter(|(_, w)| **w > 0.0) {
-            assert!(a.cfv_oop[i].abs() < 10.0, "combo {i} (w {w}) = {}", a.cfv_oop[i]);
+            assert!(
+                a.cfv_oop[i].abs() < 10.0,
+                "combo {i} (w {w}) = {}",
+                a.cfv_oop[i]
+            );
         }
         let b = net.predict(&s).expect("second run");
         assert_eq!(a.cfv_oop, b.cfv_oop, "deterministic");
         // Nut flush draw-free board: AdKd (OOP, with a diamond flush? no) vs QQ: AK high is worth less than QQ pair.
         let aa = combo_index(card_index("Qc").unwrap(), card_index("Qh").unwrap());
         let ak = combo_index(card_index("Ad").unwrap(), card_index("Kd").unwrap());
-        assert!(a.cfv_oop[aa] > a.cfv_oop[ak], "QQ ({}) should beat AK high ({})", a.cfv_oop[aa], a.cfv_oop[ak]);
+        assert!(
+            a.cfv_oop[aa] > a.cfv_oop[ak],
+            "QQ ({}) should beat AK high ({})",
+            a.cfv_oop[aa],
+            a.cfv_oop[ak]
+        );
     }
 }
