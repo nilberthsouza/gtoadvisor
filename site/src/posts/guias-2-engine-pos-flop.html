@@ -1,0 +1,34 @@
+<!--{"product":"guias","title":"Como rodar a engine pós-flop no GTOAdvisor","description":"Configurar um spot, estimar o tamanho da árvore, resolver com a engine embutida e ler o resultado."}-->
+<p># Como rodar a engine pós-flop no GTOAdvisor</p>
+<p>O GTOAdvisor não calcula nada sozinho no pós-flop. Quem resolve é uma engine separada, a <code>gtoadvisor-engine</code>, que roda como um processo à parte. No instalador ela já vem embutida: a tela <strong>Analyze</strong> (e o <strong>Starter pack</strong>, no topo) avisa onde ela foi encontrada:</p>
+<figure><img src="img/05-engine-found-starter-pack.png" alt="Starter pack mostrando a engine encontrada na pasta do app"><figcaption>Starter pack mostrando a engine encontrada na pasta do app</figcaption></figure>
+<p>"Engine found at …\GTOAdvisor\gtoadvisor-engine.exe" significa que está tudo no lugar. O Starter pack resolve seis boards de exemplo (BTN contra BB) de uma vez, mas aqui vou resolver um spot só, passo a passo.</p>
+<h2>1. Configure o spot</h2>
+<p>Em <strong>Analyze</strong> há quatro blocos para preencher.</p>
+<figure><img src="img/06-analyze-spot-flop.png" alt="Formulário do spot na aba Analyze"><figcaption>Formulário do spot na aba Analyze</figcaption></figure>
+<p><strong>Spot.</strong> Escolha <em>Sizing</em> (Small, Standard, Large ou Geometric), o tipo de pote (single-raised, 3-bet, 4-bet) e a profundidade, e clique em <strong>Apply preset</strong>. O preset preenche pot e stack para o BTN contra o BB. Depois digite o <strong>Board</strong> (3 a 5 cartas, como <code>Ks 8d 3c</code>). No meu caso: single-raised, 100 bb, pot de 5,5 bb e stack efetivo de 97,5 bb.</p>
+<p><strong>Bet sizes.</strong> Os tamanhos de aposta em % do pot (iguais em todas as ruas, para os dois jogadores), o multiplicador de raise e o número máximo de agressões.</p>
+<p><strong>Ranges.</strong> Um range para o OOP (BB) e outro para o IP (BTN). Usei as amostras do app: "facing a raise" para o BB e "opening range" para o BTN. Elas são ilustrativas; para estudar o seu jogo, salve os seus no Range Builder e escolha-os aqui.</p>
+<p><strong>Batch.</strong> Resolve um spot só ou uma lista (vários boards, ou a mesma situação variando stack ou rake).</p>
+<h2>2. Estime o tamanho antes de resolver</h2>
+<p>Em <strong>Run</strong> ficam iterações, seed, a exploitability alvo (em % do pot) e o orçamento de memória. Antes de mandar resolver, clique em <strong>Estimate size</strong>. É rápido e evita esperar minutos para ouvir "não cabe".</p>
+<p>No meu primeiro teste, com apostas de 33% e 75% e até 3 agressões, a engine respondeu:</p>
+<div class="note"><p>INSUFFICIENT_MEMORY: solving needs about 14540 MB and the budget is 2000 MB; reduce sizes, raises or ranges</p></div>
+<p>Esse é o ajuste mais comum. A árvore cresce rápido com cada tamanho de aposta e cada agressão permitida. Reduzi para um único tamanho (33%) e no máximo duas agressões, e a estimativa ficou assim:</p>
+<figure><img src="img/07-size-estimate-and-result.png" alt="Estimativa de tamanho e resultado do solve"><figcaption>Estimativa de tamanho e resultado do solve</figcaption></figure>
+<p>465 nós, 186 nós de decisão, cerca de 93 milhões de information sets e <strong>1736 MB</strong> de memória, dentro do orçamento de 2000 MB.</p>
+<h2>3. Resolva</h2>
+<p>Clique em <strong>Solve</strong>. Eu pedi até 200 iterações, com alvo de 0,5% do pot. Enquanto a engine trabalha, o app mostra "Solving…" e um botão <strong>Cancel</strong>. A engine devolve as mensagens quando termina, então não espere uma barra de progresso. Na minha máquina a engine usou cerca de 1,7 GB de memória e levou <strong>160 segundos</strong>.</p>
+<h2>4. Leia o resultado</h2>
+<p>O painel <strong>Result</strong> diz o que importa, e é bom ler com atenção:</p>
+<ul><li><strong>"Converged to the target."</strong> O app só diz isso quando a <em>engine</em> marca a convergência. Aqui a exploitability ficou em <strong>0,497% do pot</strong>, abaixo do alvo de 0,5%.</li>
+<li>O algoritmo e a versão (<code>dcfr postflop-vectorised-cfr/2</code>), as iterações que a engine reportou (100) e a seed. Esses dados ficam salvos com o resultado para você reproduzir a execução.</li>
+<li><strong>"3 decision nodes"</strong>: com a opção <em>Report EV on the first decisions</em> ligada, a engine devolve estratégia e EV só para as primeiras decisões (a raiz, depois de um check e depois de cada tamanho de aposta). A árvore tem 186 nós de decisão no total, e outros nós podem ser pedidos na configuração.</li>
+<li>O aviso de <strong>abstração de tamanhos</strong>: a exploitability é medida na árvore que foi resolvida, não contra os tamanhos que foram descartados. Ou seja, 0,497% vale para esse jogo simplificado.</li></ul>
+<p>O resultado é salvo no histórico (<strong>Saved runs</strong>), onde você pode abrir de novo, apagar ou marcar duas execuções e usar <strong>Compare selected</strong>.</p>
+<h2>Dicas para não perder tempo</h2>
+<ul><li>Estime sempre antes. Se estourar a memória, corte tamanhos de aposta antes de cortar agressões.</li>
+<li>Comece com poucos tamanhos (um ou dois) para entender o spot e só depois abra a árvore.</li>
+<li>Não confie em ranges de amostra para tirar conclusões sobre o seu jogo. Resolva com ranges seus.</li>
+<li>"Converged" vale para a árvore resolvida. Mude a abstração e o resultado muda.</li>
+<li>Se o app disser que a engine não foi encontrada, veja a variável <code>GTOADVISOR_ENGINE</code> ou reinstale. O instalador coloca a engine ao lado do executável do app.</li></ul>

@@ -1,0 +1,36 @@
+<!--{"product":"guias","title":"Como rodar a IA pós-flop (value net) no GTOAdvisor","description":"Estimar em segundos o valor de cada mão num spot de river com a rede neural embutida, e quando confiar nela."}-->
+<p># Como rodar a IA pós-flop (value net) no GTOAdvisor</p>
+<p>A engine do post anterior resolve um spot em minutos e gasta gigabytes de memória. Para o river existe uma alternativa muito mais rápida: a <strong>value net</strong>, uma rede neural treinada com saídas do solver. Ela não resolve o jogo. Ela olha para o board, o pot, os stacks e os dois ranges e <strong>estima o valor de cada mão</strong>, tudo de uma vez.</p>
+<p>A rede já vem dentro do instalador (checkpoint v0.4) e roda localmente, sem internet. O app confere o checksum do arquivo do modelo antes de usá-lo.</p>
+<h2>O que ela é, e o que não é</h2>
+<p>Vale ler isto antes de usar, porque o próprio painel repete o aviso:</p>
+<div class="note"><p>A neural network trained on solver output (checkpoint v0.4, river only, heads-up, no rake). It approximates the solver: it is not a solver and not GTO.</p></div>
+<p>Os números do modelo, medidos em 600 spots de turn contra a engine tomada como verdade:</p>
+<ul><li>Em <strong>92,5%</strong> dos casos ela chega à mesma decisão (pagar ou foldar uma aposta) que a engine.</li>
+<li>Quando erra, perde em média <strong>0,10% do pot</strong> de EV.</li>
+<li>O erro médio no valor do call é de <strong>4,4% do pot</strong>.</li></ul>
+<p>Os limites também contam: o erro padrão dos 92,5% é de cerca de 1,1 ponto, as apostas de tamanho pot são o ponto mais fraco (91% de acordo, 7,2% de erro no call), e <strong>a exploitability de uma árvore completa não foi medida</strong>. Ela cobre só o <strong>river, heads-up, sem rake</strong>.</p>
+<h2>1. Monte um spot de river</h2>
+<p>A value net usa o mesmo formulário da engine, em <strong>Analyze</strong>, com uma diferença: o <strong>Board precisa ter 5 cartas</strong>. Qualquer outra coisa gera uma mensagem de erro.</p>
+<p>Meu exemplo:</p>
+<ul><li>Board: <code>Ks 8d 3c 2h 7s</code></li>
+<li>Pot: 22 bb, stack efetivo: 78 bb</li>
+<li>Apostas: 33% e 75% (a rede aceita até quatro tamanhos)</li>
+<li>Ranges: as amostras do app, BB "facing a raise" e BTN "opening range"</li></ul>
+<p>Cartas do board são removidas dos ranges automaticamente. Se um dos jogadores ficar sem nenhuma mão, o app avisa para escolher outro range.</p>
+<h2>2. Clique em Estimate values</h2>
+<p>Role até o painel <strong>River value net (approximate)</strong> e clique em <strong>Estimate values</strong>. A primeira execução carrega o modelo e pode demorar um pouco mais. A rede roda via ONNX Runtime, dentro do próprio app.</p>
+<figure><img src="img/08-value-net-river-values.png" alt="Resultado da value net num spot de river"><figcaption>Resultado da value net num spot de river</figcaption></figure>
+<h2>3. Como ler a saída</h2>
+<p>Todos os valores são <strong>frações do pot</strong>, na média ponderada pelo peso de cada mão no range.</p>
+<p><strong>Médias.</strong> O OOP vale em média 51,0% do pot e o IP 49,1%. As duas somam perto de 100%, como esperado num jogo de soma zero em que as duas partes dividem o pot. É um bom teste de sanidade.</p>
+<p><strong>Melhores e piores mãos.</strong> Cada jogador tem uma tabela com as classes de mão no topo e no fim:</p>
+<ul><li>No OOP, as melhores são os sets, já que o board tem K, 8, 7, 3 e 2: 88 (set de oitos) com 158,9% do pot, KK (set de reis) com 155,2%, 77 com 150,1%, 33 com 143,7% e 22 com 139,5%.</li>
+<li>As piores são JTs, J9s e T9s, com 0,2% do pot, porque não fazem nada neste board.</li>
+<li>No IP o quadro é parecido: 88 com 175,4%, KK com 172,3%, 77 com 165,8%.</li></ul>
+<p>O ranking faz sentido: os sets lideram e as mãos que não pegaram nada ficam perto de zero. Valores acima de 100% do pot aparecem porque a mão é medida contra o range do oponente, que coloca dinheiro nas apostas. Trate a unidade como a rede a define (fração do pot) e compare valores entre si, sem ler cada número como um EV exato.</p>
+<p>A coluna <strong>Range weight</strong> é a soma dos pesos dos combos daquela classe no range, já sem os combos bloqueados pelo board. 88 tem 3,00 porque o 8♦ está no board e sobram 3 combos de peso 1. 33 e 22 no IP mostram 1,50: 3 combos com peso 0,5 cada.</p>
+<h2>Quando usar a rede e quando usar a engine</h2>
+<div class="scroll"><table><thead><tr><th>Situação</th><th>Melhor ferramenta</th></tr></thead><tbody><tr><td>Estimar rápido quais mãos do range são fortes ou fracas num river</td><td>Value net</td></tr><tr><td>Testar muitos rivers seguidos, sem esperar minutos</td><td>Value net</td></tr><tr><td>Turn ou flop</td><td>Engine (a rede só cobre river)</td></tr><tr><td>Estudo com frequências de ação e EV das decisões</td><td>Engine</td></tr><tr><td>Um número que você vai tratar como referência</td><td>Engine, e mesmo assim verifique a abstração</td></tr></tbody></table></div>
+<p>Em resumo: a value net dá uma estimativa <strong>dos valores</strong>, e não uma estratégia. Ela não diz com que frequência apostar. Use-a como triagem rápida, e quando o spot importar, confirme com a engine. A rede é uma aproximação com margem de erro conhecida, e o app, de propósito, nunca a chama de GTO.</p>
+<p>O resultado dessa estimativa não é salvo no histórico: é uma consulta rápida, para refazer quantas vezes quiser.</p>

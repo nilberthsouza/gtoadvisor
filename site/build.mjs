@@ -19,7 +19,7 @@ const MENU = [
   ["blog", "Blog", "blog.html"],
   ["contribua", "Contribua", "contribua.html"],
 ];
-const PRODUCTS = { advisor: "Advisor", engine: "Engine" };
+const PRODUCTS = { advisor: "Advisor", engine: "Engine", guias: "Guias passo a passo", valuenet: "Poker value net" };
 
 function read(folder) {
   return readdirSync(join(src, folder))
@@ -84,7 +84,7 @@ mkdirSync(join(out, "posts"), { recursive: true });
 mkdirSync(join(out, "img"), { recursive: true });
 
 for (const page of pages) {
-  const body = page.body.replace(/\{\{posts:(advisor|engine)\}\}/g, (_, product) => cards(product));
+  const body = page.body.replace(/\{\{posts:(advisor|engine|guias|valuenet)\}\}/g, (_, product) => cards(product));
   writeFileSync(join(out, page.name), layout({ ...page.meta, root: "", body }));
 }
 
@@ -116,5 +116,6 @@ cpSync(join(src, "style.css"), join(out, "style.css"));
 cpSync(join(src, "releases.js"), join(out, "releases.js"));
 cpSync(join(site, "..", "app-icon.svg"), join(out, "icon.svg"));
 cpSync(join(site, "..", "docs", "screenshots"), join(out, "img"), { recursive: true });
+cpSync(join(src, "img"), join(out, "img"), { recursive: true });
 
 console.log(`${pages.length} pages and ${posts.length} posts written to ${out}`);

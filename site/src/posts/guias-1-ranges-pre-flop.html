@@ -1,0 +1,38 @@
+<!--{"product":"guias","title":"Como analisar ranges pré-flop no GTOAdvisor","description":"Montar uma linha de ação, ler a matriz 13x13 e construir o seu próprio range no GTOAdvisor."}-->
+<p># Como analisar ranges pré-flop no GTOAdvisor</p>
+<p>O pré-flop é onde a maioria dos erros de estudo começa: ranges decorados sem saber por que cada mão está lá. O GTOAdvisor tem duas telas para isso. A aba <strong>Study</strong> mostra uma linha completa de ação mesa a mesa, e o <strong>Range Builder</strong> deixa você pintar o seu próprio range e comparar.</p>
+<p>Um aviso antes de começar, porque o app faz questão de dizer isso na própria tela: os ranges da aba Study são <strong>amostras para 6-max, 100 bb, feitas a partir de uma pontuação simples de mão. Nenhum solver os calculou e não são conselho de jogo.</strong> Use-os para aprender a ferramenta e para treinar a leitura da matriz. Para um range que você vai defender, o caminho é construir o seu ou calcular com a engine (veja o post sobre o pós-flop).</p>
+<h2>1. Escolha uma linha de ação</h2>
+<p>Abra <strong>Study</strong> e fique na aba <strong>Preflop line</strong>. No topo há um cartão por posição: UTG, HJ, CO, BTN, SB, BB e, no fim, o FLOP. Cada cartão lista as ações possíveis daquele lugar (Fold, Call, Raise 2.5…) e o stack efetivo.</p>
+<p>Sem clicar em nada, o app mostra o range de abertura do UTG:</p>
+<figure><img src="img/01-study-utg-open.png" alt="Range de abertura do UTG na aba Study"><figcaption>Range de abertura do UTG na aba Study</figcaption></figure>
+<p>A matriz 13x13 segue a convenção de sempre: pares na diagonal, suited acima, offsuit abaixo. Cada célula traz a letra da ação dominante (R de raise, C de call, F de fold) e a cor: vermelho para raise, verde para call, azul para fold. Quando a mão mistura ações, a célula é dividida e mostra a frequência. KTo, por exemplo, aparece como "R 62": abre 62% das vezes.</p>
+<p>O painel <strong>Range summary</strong>, à direita, dá os números: o UTG abre 17% das mãos, 225,42 combos, e folda 83%, 1100,58 combos.</p>
+<h2>2. Avance a ação até o spot que você quer estudar</h2>
+<p>Clique numa ação de um cartão para "jogar" aquela decisão e o app passa para a próxima posição. Fiz esta linha: UTG fold, HJ fold, CO abre 2,5 bb. Agora é a vez do BTN, e a matriz mostra o range dele <strong>contra o open do CO</strong>:</p>
+<figure><img src="img/02-study-btn-vs-co-open.png" alt="Range do BTN contra o open do CO"><figcaption>Range do BTN contra o open do CO</figcaption></figure>
+<p>Aqui aparecem as três ações. Pelo painel, o BTN faz 3-bet para 8 bb com 7% das mãos (92,82 combos), paga com 10% (132,6 combos) e folda o resto. Repare no desenho: o 3-bet pega os pares altos e os broadways mais fortes, e o call fica com mãos como KQo, AJo, ATo e KJo, além de suiteds como JTs e QTs e os A-x suited. Esse tipo de leitura é o que a tela serve para treinar.</p>
+<p>O botão <strong>Reset line</strong> volta tudo ao início.</p>
+<h2>3. Abra o detalhe de uma mão</h2>
+<p>Clique numa célula para ver os combos individuais. Selecionei KQo:</p>
+<figure><img src="img/03-study-hand-detail.png" alt="Detalhe de KQo no range do BTN"><figcaption>Detalhe de KQo no range do BTN</figcaption></figure>
+<p>O <strong>Hand detail</strong> informa que KQo tem 12 combos e lista cada um com a frequência de raise, call e fold. No primeiro, K♠Q♥, a conta é 0% de raise, 100% de call e 0% de fold. Em mãos de fronteira, o painel deixa ver se a mistura de ações muda de um combo para outro.</p>
+<h2>4. Monte o seu próprio range no Range Builder</h2>
+<p>Para estudar o que você realmente joga, vá ao <strong>Range Builder</strong>. A ideia é simples: escolha uma <strong>brush</strong> (Fold, Call, Raise 2.5 bb ou Erase) e pinte na matriz. Dá para pintar célula por célula ou por categoria, com os botões Pairs, Suited, Offsuit, Broadway, Aces e Suited connectors.</p>
+<p>Alguns controles que valem conhecer:</p>
+<ul><li><strong>Frequency (%)</strong> e <strong>Rest goes to</strong>: pinte uma mão com 50% de raise e mande o resto para fold ou call.</li>
+<li><strong>Suits</strong>: restringe a pintura a naipes específicos, útil para combos suited ou para bloqueadores.</li>
+<li><strong>Paint / Lock / Unlock</strong>: as ferramentas de pintura e de trava de células.</li>
+<li><strong>Add action / Resize / Remove</strong>: cria ações novas (outro tamanho de raise) ou ajusta as existentes.</li>
+<li><strong>Undo / Redo</strong>, <strong>Clear range</strong>, <strong>Load range</strong>, <strong>Export range</strong> e <strong>Save range</strong>.</li>
+<li><strong>Evaluate</strong> e <strong>Opponent view</strong> também ficam nessa barra. Eu não os usei neste exemplo.</li></ul>
+<p>Como exemplo, pintei pares, broadway e suited connectors com Raise 2.5 bb, e depois todas as mãos suited com Call:</p>
+<figure><img src="img/04-range-builder-painted.png" alt="Range pintado no Range Builder"><figcaption>Range pintado no Range Builder</figcaption></figure>
+<p>O app informou "Painted 312 combos with Call", e o resumo fecha a conta: 198 combos de raise (38,8%) e 312 de call (61,2%). Os 816 combos sem dado aparecem hachurados, e o texto lembra que as frequências cobrem só o resto. Esse range é de brinquedo, claro, mas mostra o fluxo: pintar, conferir a soma e salvar.</p>
+<h2>Um roteiro de estudo que funciona</h2>
+<ol><li>Escolha uma posição e olhe o range de abertura dela no Study.</li>
+<li>Avance a linha até o spot que você costuma errar (defender o BB, 3-bet do BTN, SB contra o open).</li>
+<li>Clique nas mãos de fronteira e leia o Hand detail.</li>
+<li>Reproduza o que você acha correto no Range Builder e compare o resumo de frequências com o do Study.</li>
+<li>Quando o range for importante, leve-o para a aba Analyze e deixe a engine resolver o pós-flop com ele.</li></ol>
+<p>O pré-flop do GTOAdvisor é uma ferramenta de leitura e de montagem. A parte que calcula de verdade é a engine, e é dela que trata o próximo post.</p>
